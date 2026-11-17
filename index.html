@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14304d">
+  <meta name="description" content="ViBES trains 4B and 8B vision-language agents to retrieve, inspect and crop records from an indexed image-text collection within a fixed tool-call budget.">
+  <meta property="og:title" content="ViBES: Learning Budgeted Multimodal Evidence Selection for Agentic Reasoning"/>
+  <meta property="og:description" content="Small multimodal agents that learn where to look: retrieve, inspect and crop under a 10-call budget."/>
+  <meta property="og:url" content="https://vibes-lens.github.io/"/>
+  <meta property="og:image" content="https://vibes-lens.github.io/static/images/teaser.png"/>
+  <link rel="canonical" href="https://vibes-lens.github.io/">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>ViBES: Learning Budgeted Multimodal Evidence Selection for Agentic Reasoning</title>
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans:400,500,700|Noto+Sans:400,600,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="static/css/fontawesome.all.min.css">
+  <link rel="stylesheet" href="static/css/index.css">
+  <link rel="stylesheet" href="static/css/vibes.css">
+  <script defer src="static/js/fontawesome.all.min.js"></script>
+</head>
+<body>
+
+<nav class="vb-nav" aria-label="Sections">
+  <div class="inner">
+    <a class="brand" href="#top">ViBES</a>
+    <div class="links">
+      <a href="#tldr">TL;DR</a>
+      <a href="#example">Example</a>
+      <a href="#overview">Method</a>
+      <a href="#abstract">Abstract</a>
+      <a href="#contributions">Contributions</a>
+      <a href="#results">Results</a>
+      <a href="#evidence">Evidence</a>
+      <a href="#lens">ViBES-Lens</a>
+      <a href="#cost">Tools &amp; cost</a>
+      <a href="#limits">Limitations</a>
+      <a href="#BibTeX">BibTeX</a>
+      <a href="#team">Team</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero vb-hero" id="top">
+  <div class="hero-body">
+    <div class="container is-max-desktop has-text-centered">
+
+      <div class="badge-row">
+        <span class="pill review">Under Review</span>
+        <span class="pill"><span class="dot" style="background:var(--ret)"></span>Retrieve</span>
+        <span class="pill"><span class="dot" style="background:var(--ins)"></span>Inspect</span>
+        <span class="pill"><span class="dot" style="background:var(--crp)"></span>Crop</span>
+      </div>
+
+      <h1 class="title is-1 publication-title">
+        <span class="grad-text">ViBES</span>: Learning Budgeted Multimodal Evidence Selection for Agentic Reasoning
+      </h1>
+      <p class="tagline">A small vision&ndash;language agent learns which records to retrieve, which to open, and where in an image to look, with ten tool calls per question.</p>
+
+      <div class="publication-authors">
+        <div class="author-list">
+          <span class="author-block"><a href="https://www.linkedin.com/in/shreyan-ganguly-467882191/" target="_blank" rel="noopener">Shreyan Ganguly</a><sup>*</sup></span>
+          <span class="author-block"><a href="https://www.linkedin.com/in/tirtho-roy-apon/" target="_blank" rel="noopener">Tirtho Roy</a><sup>*</sup></span>
+          <span class="author-block"><a href="https://trac-ai.iastate.edu/profiles/zhanhong-jiang/" target="_blank" rel="noopener">Zhanhong Jiang</a></span>
+          <span class="author-block"><a href="https://www.engineering.iastate.edu/people/profile/adarsh/" target="_blank" rel="noopener">Adarsh Krishnamurthy</a></span>
+          <span class="author-block"><a href="https://www.engineering.iastate.edu/people/profile/soumiks/" target="_blank" rel="noopener">Soumik Sarkar</a><sup>&dagger;</sup></span>
+        </div>
+      </div>
+      <div class="affils">Iowa State University, Ames, IA, USA</div>
+      <p class="corr"><sup>*</sup>Equal contribution &nbsp;&middot;&nbsp; <sup>&dagger;</sup>Corresponding author: <a href="mailto:soumiks@iastate.edu">soumiks@iastate.edu</a></p>
+
+      <div class="publication-links">
+        <span class="link-block"><a class="button is-normal is-rounded is-dark is-soon" aria-disabled="true"><span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper (soon)</span></a></span>
+        <span class="link-block"><a class="button is-normal is-rounded is-dark is-soon" aria-disabled="true"><span class="icon"><i class="fab fa-github"></i></span><span>Code (soon)</span></a></span>
+        <span class="link-block"><a href="#results" class="button is-normal is-rounded is-dark"><span class="icon"><i class="fas fa-table"></i></span><span>Results</span></a></span>
+        <span class="link-block"><a href="#BibTeX" class="button is-normal is-rounded is-dark"><span class="icon"><i class="fas fa-quote-right"></i></span><span>BibTeX</span></a></span>
+      </div>
+
+      <!-- animated episode -->
+      <div class="episode" aria-label="Interactive example of one episode">
+        <div class="q">
+          <span class="tag">One episode</span>
+          <span>Which disease does this soybean plant have?</span>
+          <span class="budget">calls left <b id="left">10</b> / 10</span>
+        </div>
+        <div class="ep-ctl"><div id="ep-runs"></div><button id="ep-play" class="ep-play" type="button" aria-label="Pause"><i class="fas fa-pause"></i></button></div>
+        <div class="slots" id="slots">
+          <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
+          <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
+        </div>
+        <p class="ep-note" id="epnote">&nbsp;</p>
+        <div class="legend">
+          <span style="--c:var(--ret)">Retrieve records</span>
+          <span style="--c:var(--ins)">Inspect a record</span>
+          <span style="--c:var(--crp)">Crop a region</span>
+        </div>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat"><div class="num" data-to="13.6" data-pre="+">+13.6</div><div class="lbl">accuracy points over one-shot RAG, matched questions</div></div>
+        <div class="stat"><div class="num" data-to="20.2" data-pre="+">+20.2</div><div class="lbl">points of gold-evidence recall</div></div>
+        <div class="stat"><div class="num">6 / 6</div><div class="lbl">settings where the learned box raises correctness AUROC (mean +0.061)</div></div>
+        <div class="stat"><div class="num">2</div><div class="lbl">other agent harnesses, same weights, no retraining</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TL;DR -->
+<section class="section" id="tldr">
+  <div class="container reveal">
+    <div class="tldr-card">
+      <div class="hd"><i class="fas fa-lightbulb"></i> The question</div>
+      <div class="bd">
+        <p>A model cannot read a whole image&ndash;text collection for every question. It has to choose a few records, and often a small part of one image. One-shot retrieval makes this choice once, and when it misses the supporting record, the answer is usually wrong.</p>
+        <p>ViBES lets the model make the choice step by step. After each tool call it sees the result and the budget that remains, and then decides what to retrieve, open or crop next. We train this behaviour with supervised fine-tuning followed by reinforcement learning, and the reward counts both the answer and the annotated evidence that the agent found.</p>
+        <p class="key"><b class="k">TL;DR</b>Training a 4B or 8B agent to gather evidence under a budget raises both <b>gold-evidence recall</b> and <b>answer accuracy</b>, and the gain is largest when the first retrieval misses.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Example -->
+<section class="section is-tint" id="example">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Figure 1</span><h2 class="title is-3">One question, three runs</h2></div>
+    <div class="chart-card f1-card"><div id="fig1"></div></div>
+    <div class="chart-grid two" style="margin-top:1rem">
+      <div class="chart-card"><h3 class="ch-title">Test accuracy (%), 8B</h3><p class="ch-sub"><span class="k" style="--c:#f4a81d">Zero-shot agent</span><span class="k" style="--c:#ee7733">Agent + SFT</span><span class="k" style="--c:#0077bb">ViBES</span></p><div id="f1-acc"></div></div>
+      <div class="chart-card"><h3 class="ch-title">AUROC of the answer confidence, 8B</h3><p class="ch-sub"><span class="k" style="--c:#33a1e8">ViBES</span><span class="k" style="--c:#0b3d91">ViBES + learned box</span> &nbsp;0.5 is chance.</p><div id="f1-auroc"></div></div>
+    </div>
+    <p class="paper-fig"><button type="button" class="pf-btn" onclick="document.getElementById('pf1').click()"><i class="fas fa-image"></i> See Figure 1 as printed in the paper</button><img id="pf1" class="zoomable nohint" src="static/images/teaser.png" alt="Figure 1 as printed in the paper" hidden></p>
+  </div>
+</section>
+
+<!-- Method -->
+<section class="section" id="overview">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Figure 2</span><h2 class="title is-3">Overview of ViBES</h2></div>
+    <div class="chart-card f2-card"><div id="fig2"></div></div>
+    <p class="paper-fig"><button type="button" class="pf-btn" onclick="document.getElementById('pf2').click()"><i class="fas fa-image"></i> See Figure 2 as printed in the paper</button><img id="pf2" class="zoomable nohint" src="static/images/overview.png" alt="Figure 2 as printed in the paper" hidden></p>
+    <div class="sites">
+      <div class="site" style="--c:var(--ret);--k:var(--ret-ink)"><div class="n"><i class="fas fa-search"></i></div><h3>Retrieve</h3><p>Search the index by text, by image or by both. At most 3 retrievals, and the first one is the same as one-shot RAG.</p></div>
+      <div class="site" style="--c:var(--ins);--k:var(--ins-ink)"><div class="n"><i class="fas fa-eye"></i></div><h3>Inspect</h3><p>Open one retrieved record in full: its text and its image. At most 3 inspections.</p></div>
+      <div class="site" style="--c:var(--crp);--k:var(--crp-ink)"><div class="n"><i class="fas fa-crop-alt"></i></div><h3>Crop</h3><p>Look closer at a region. The box comes from the agent itself or from a learned selector. At most 4 crops.</p></div>
+    </div>
+    <div class="takeaway"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>The reward is answer token F1 plus recall of the annotated supporting records, so the agent is paid for finding the evidence and for the answer.</span></div>
+  </div>
+</section>
+
+<!-- Abstract -->
+<section class="section is-tint" id="abstract">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Paper</span><h2 class="title is-3">Abstract</h2></div>
+    <div class="prose has-text-justified"><p>Multimodal reasoning requires selecting relevant visual and textual evidence without presenting a model with an entire collection. We study this problem in fixed, indexed image&ndash;text collections whose benchmarks identify the supporting records, which allows retrieval to be measured separately from answer quality. ViBES fine-tunes 4B and 8B vision&ndash;language models to retrieve, inspect, and crop records within a fixed tool-call budget. Its reinforcement-learning reward combines answer token F1 with recall of the annotated supporting records. Fixed-observation replays show that the observations collected after reinforcement learning improve a fixed answerer more than changing the answering checkpoint. Across MC-Search, WebQA, and SAGE, ViBES improves gold-record recall and answer accuracy over one-shot RAG, with more inference calls, and the largest gains occur when the first retrieval misses the gold record. The same checkpoint and tools retain this advantage in two open-source agent harnesses without retraining. With the agent loop fixed, ViBES and SenseNova-MARS-8B are not distinguishable on MC-Search and WebQA, while their SAGE ordering depends on the evaluation protocol. Exploratory crop experiments find no reliable advantage for learned crop selectors over agent-generated boxes. A preregistered training gate failed, so all trained-agent results are exploratory.</p></div>
+  </div>
+</section>
+
+<!-- Contributions -->
+<section class="section" id="contributions">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Contributions</span><h2 class="title is-3">What ViBES adds</h2></div>
+    <div class="contrib">
+      <div class="cc"><span class="id">C1</span><h3>An agent trained to gather evidence</h3><p>An agentic multimodal RAG framework with iterative retrieval, inspection and visual cropping over indexed image&ndash;text collections, trained with SFT and reinforcement learning on a reward for both the answer and the evidence.</p></div>
+      <div class="cc"><span class="id">C2</span><h3>Reasoning-conditioned region selection</h3><p>A selector that uses the agent's reasoning state and the image patch features to choose where to look. It comes in single-region, masked-region and multi-region (<b>ViBES-Lens</b>) forms and is trained without bounding-box labels.</p></div>
+      <div class="cc"><span class="id">C3</span><h3>Does the trajectory tell us when the answer is right?</h3><p>A study of trajectory-level correctness prediction. Across three benchmarks and two model sizes, learned cropping raises the AUROC of correctness prediction over the agent's own boxes at similar answer accuracy.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- Results -->
+<section class="section is-tint" id="results">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Table 2</span><h2 class="title is-3">Answer accuracy on three benchmarks</h2></div>
+
+    <div class="chart-card">
+      <h3 class="ch-title">Pick a benchmark and a setting</h3>
+      <div id="chart-acc"></div>
+    </div>
+
+    <div class="res-wrap" style="margin-top:1.2rem">
+      <div class="table-container">
+        <table id="res-table" class="table is-fullwidth is-narrow is-hoverable res">
+          <thead>
+            <tr><th></th><th colspan="4" class="mcs">MC-Search</th><th colspan="4" class="wq">WebQA</th><th colspan="4" class="sg">SAGE</th></tr>
+            <tr><th>System</th><th>8B</th><th>4B</th><th>Pi</th><th>OC</th><th>8B</th><th>4B</th><th>Pi</th><th>OC</th><th>8B</th><th>4B</th><th>Pi</th><th>OC</th></tr>
+          </thead>
+          <tbody>
+            <tr class="grp"><td colspan="13">In-house baselines</td></tr>
+            <tr><td>Closed-book</td><td>6.6</td><td>6.6</td><td>4.9</td><td class="e">1.1</td><td>42.9</td><td>40.0</td><td>35.6</td><td class="e">34.2</td><td>24.9</td><td>21.4</td><td>28.8</td><td>22.6</td></tr>
+            <tr><td>One-shot RAG</td><td>28.9</td><td>27.0</td><td>28.9</td><td class="e">27.8</td><td>55.7</td><td>58.3</td><td>55.8</td><td class="e">55.8</td><td>26.2</td><td>24.5</td><td>23.7</td><td>20.2</td></tr>
+            <tr><td>RAG-SFT</td><td>27.9</td><td>24.0</td><td>28.9</td><td class="e">28.9</td><td>63.5</td><td>61.4</td><td>62.8</td><td class="e">63.2</td><td>41.3</td><td>37.9</td><td>24.2</td><td>20.6</td></tr>
+            <tr><td>Agent, zero-shot</td><td>37.1</td><td><u>36.0</u></td><td>41.5</td><td class="e">39.9</td><td>64.3</td><td>59.8</td><td>63.0</td><td class="e">60.8</td><td>36.7</td><td>28.6</td><td>31.7</td><td>33.6</td></tr>
+            <tr><td>Agent + SFT</td><td>37.9</td><td>32.9</td><td><u>42.3</u></td><td class="e"><b>40.7</b></td><td>65.9</td><td>58.2</td><td>64.6</td><td class="e">62.4</td><td>33.1</td><td>31.2</td><td>28.1</td><td>30.0</td></tr>
+            <tr class="grp"><td colspan="13">External checkpoints</td></tr>
+            <tr><td>DeepEyes + cards</td><td>20.8</td><td>&ndash;</td><td>23.2</td><td class="e">21.3</td><td>28.3</td><td>&ndash;</td><td>54.0</td><td class="e">51.2</td><td>22.0</td><td>&ndash;</td><td>22.1</td><td>19.7</td></tr>
+            <tr><td>Qwen2.5-VL</td><td>23.8</td><td>&ndash;</td><td>22.4</td><td class="e">23.0</td><td>44.3</td><td>&ndash;</td><td>44.0</td><td class="e">42.2</td><td>19.9</td><td>&ndash;</td><td>19.0</td><td>18.2</td></tr>
+            <tr><td>Qwen2.5-VL-32B-AWQ (4-bit)</td><td>24.4*</td><td>&ndash;</td><td>17.4</td><td class="e">31.3</td><td>38.7*</td><td>&ndash;</td><td>28.8</td><td class="e">48.6</td><td>21.5*</td><td>&ndash;</td><td>21.8</td><td>21.1</td></tr>
+            <tr><td>DeepEyes weights</td><td>31.3</td><td>&ndash;</td><td>25.3</td><td class="e">22.2</td><td>53.1</td><td>&ndash;</td><td>51.4</td><td class="e">49.2</td><td>25.6</td><td>&ndash;</td><td>22.5</td><td>23.2</td></tr>
+            <tr><td>MMSearch-R1 weights</td><td>27.8</td><td>&ndash;</td><td>24.3</td><td class="e">25.6</td><td>52.2</td><td>&ndash;</td><td>44.4</td><td class="e">44.0</td><td>22.3</td><td>&ndash;</td><td>20.9</td><td>20.9</td></tr>
+            <tr><td>SenseNova-MARS weights</td><td><u>40.8</u></td><td>&ndash;</td><td>37.9</td><td class="e">36.5</td><td><b>69.4</b></td><td>&ndash;</td><td><u>67.7</u></td><td class="e">65.5</td><td>35.0</td><td>&ndash;</td><td>31.7</td><td>30.5</td></tr>
+            <tr class="grp"><td colspan="13">Ours</td></tr>
+            <tr class="ours"><td>ViBES (ours)</td><td><b>42.7</b></td><td><b>38.6</b></td><td><b>43.1</b></td><td class="e"><u>40.1</u></td><td>66.4</td><td><u>65.0</u></td><td>67.2</td><td class="e"><u>67.2</u></td><td><u>42.5</u></td><td>36.9</td><td>42.7</td><td>42.4</td></tr>
+            <tr class="ours"><td>&nbsp;&nbsp;+ Learned box (ours)</td><td><b>42.7</b></td><td><b>38.6</b></td><td><b>43.1</b></td><td class="e"><u>40.1</u></td><td>66.0</td><td>64.4</td><td>66.4</td><td class="e">65.8</td><td><b>43.1</b></td><td><u>38.4</u></td><td><u>43.4</u></td><td><u>42.5</u></td></tr>
+            <tr class="ours"><td>&nbsp;&nbsp;ViBES-Lens (ours)</td><td><b>42.7</b></td><td><b>38.6</b></td><td><b>43.1</b></td><td class="e"><u>40.1</u></td><td><u>66.8</u></td><td><b>65.4</b></td><td><b>68.4</b></td><td class="e"><b>67.4</b></td><td>42.2</td><td><b>39.1</b></td><td><b>43.6</b></td><td><b>42.9</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-legend">End-to-end answer accuracy (%). Click a column head to sort by it, and the System head to restore the paper order. The 8B and 4B columns use our execution loop; Pi and OC run the 8B weights in the pi and OpenCode harnesses. Each cell reports one run. <b>Bold</b> is the best value in a column and <u>underline</u> the second best. *32B model shown in the 8B column. The MC-Search agents in this table never crop, so the two rows below ViBES repeat its MC-Search cells. Every system, including the external ones, reads the same index, and no system uses web search.</p>
+    </div>
+    <div class="takeaway"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>ViBES is 13.6 accuracy points above one-shot RAG on matched questions. The zero-shot agent already recovers about half of this gain, and reinforcement learning adds the rest.</span></div>
+  </div>
+</section>
+
+<!-- Evidence -->
+<section class="section" id="evidence">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Why it works</span><h2 class="title is-3">Accuracy follows the evidence found</h2></div>
+    <div class="chart-grid three">
+      <div class="chart-card"><h3 class="ch-title">Gold evidence retrieved</h3><p class="ch-sub">Each band is a group of questions. Blue bands moved up.</p><div id="chart-flow"></div></div>
+      <div class="chart-card"><h3 class="ch-title">Accuracy at each level</h3><p class="ch-sub">ViBES accuracy by how much gold evidence it found.</p><div id="chart-evacc"></div></div>
+      <div class="chart-card"><h3 class="ch-title">Evidence or answerer?</h3><p class="ch-sub">A replay on SAGE that changes one part at a time.</p><div id="chart-replay"></div></div>
+    </div>
+    <p class="table-legend" style="max-width:1000px;margin:.8rem auto 0">8B, test. The flow pools the three test sets over 1,767 paired questions: about three in ten questions move to a higher level and almost none move lower. Hover or tap any band, point or bar for its value.</p>
+    <div class="takeaway"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>On MC-Search and SAGE, accuracy rises from at most one in five questions with no gold record to about three in four with all of them.</span></div>
+  </div>
+</section>
+
+<!-- Lens -->
+<section class="section is-tint" id="lens">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Where to look</span><h2 class="title is-3">Learned regions and ViBES-Lens</h2></div>
+    <div class="contrib">
+      <div class="cc"><span class="id">Accuracy</span><h3>Close to the agent's own box</h3><p>With the agent fixed, the learned one box is level with the agent's own box. ViBES-Lens, which selects <i>N</i> boxes, is 0.7 points above it at 8B and 0.5 points at 4B, and has the best accuracy in 13 of 18 columns. No learned selector gives a clear and consistent gain.</p></div>
+      <div class="cc"><span class="id">Confidence</span><h3>Easier to tell right from wrong</h3><p>The learned one box raises the AUROC of correctness prediction in all six dataset and size pairs, by +0.061 on average (range +0.022 to +0.136). The learned mask gains +0.054 on average. ViBES-Lens gains in four of six pairs, with a mean of +0.009.</p></div>
+      <div class="cc"><span class="id">Reading</span><h3>Two things to measure</h3><p>Selectors with similar accuracy differ in how well their trajectories predict correctness. Changes in calibration are small and mixed. We therefore report both accuracy and correctness discrimination for each visual inspection method.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- Tools and cost -->
+<section class="section" id="cost">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Behaviour</span><h2 class="title is-3">Tool use, cost and portability</h2></div>
+    <div class="chart-card">
+      <h3 class="ch-title">Accuracy against cost</h3>
+      <p class="ch-sub">8B systems in our loop under the same limit of 10 calls. Switch the cost axis between tool calls and prompt tokens.</p>
+      <div id="chart-cost"></div>
+    </div>
+    <div class="chart-grid two" style="margin-top:1rem">
+      <div class="chart-card"><h3 class="ch-title">Which tools each system calls</h3><p class="ch-sub">Mean calls per question at test time.</p><div id="chart-tools"></div></div>
+      <div class="chart-card"><h3 class="ch-title">Tool use during reinforcement learning</h3><p class="ch-sub">Calls per rollout of the 8B agent, 7-step moving mean.</p><div id="chart-train"></div></div>
+    </div>
+    <p class="table-legend" style="max-width:1000px;margin:.8rem auto 0">ViBES makes 5.8 to 8.4 calls per question, the most on every dataset, and reads 10 to 19 times as many prompt tokens as one-shot RAG. For the same weights in pi and OpenCode, choose those settings in the accuracy chart above: ViBES is above every in-house baseline in five of six cells, and 15.1 points above one-shot RAG on average.</p>
+    <div class="takeaway"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>After three tool calls ViBES has retrieved more gold records than the zero-shot agent retrieves after ten (WebQA 64.4% against 61.7%, SAGE 54.3% against 48.6%).</span></div>
+  </div>
+</section>
+
+<!-- Limitations -->
+<section class="section is-tint" id="limits">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Read this too</span><h2 class="title is-3">Limitations</h2></div>
+    <div class="limits">
+      <div class="limit"><b>Exploratory results</b>A preregistered training gate failed, and each configuration has one training run, so all trained-agent results are exploratory.</div>
+      <div class="limit"><b>Fixed collections only</b>We test indexed image&ndash;text collections. Live web search and video are not tested.</div>
+      <div class="limit"><b>High cost</b>The agent reads 10 to 19 times the prompt tokens of one-shot RAG, and keeps calling tools after the evidence is complete.</div>
+      <div class="limit"><b>A strong external model</b>With the loop fixed, ViBES and SenseNova-MARS-8B are not distinguishable on MC-Search and WebQA.</div>
+      <div class="limit"><b>Crop gains are small</b>Learned selectors do not reliably beat the agent's own boxes on accuracy.</div>
+      <div class="limit"><b>AUROC is not calibration</b>The AUROC gains describe our probing setup. They do not isolate a causal effect of region selection.</div>
+    </div>
+  </div>
+</section>
+
+<!-- BibTeX -->
+<section class="section" id="BibTeX">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Cite</span><h2 class="title is-3">BibTeX</h2></div>
+    <p class="bib-status">The manuscript is under review. It is not yet accepted or published.</p>
+    <div class="bib-wrap">
+      <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(document.getElementById('bibtex').innerText);this.textContent='Copied';"><i class="far fa-copy"></i> Copy</button>
+      <pre><code id="bibtex">@misc{ganguly2026vibes,
+  title  = {ViBES: Learning Budgeted Multimodal Evidence Selection for Agentic Reasoning},
+  author = {Ganguly, Shreyan and Roy, Tirtho and Jiang, Zhanhong and Krishnamurthy, Adarsh and Sarkar, Soumik},
+  year   = {2026},
+  note   = {Under review}
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- Team -->
+<section class="section is-tint" id="team">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">People</span><h2 class="title is-3">Team</h2></div>
+    <div class="team">
+      <div class="member"><a href="https://www.linkedin.com/in/shreyan-ganguly-467882191/" target="_blank" rel="noopener"><div class="ph"><img src="static/images/team/Shreyan.jpg" alt="Shreyan Ganguly"></div><div class="nm">Shreyan Ganguly</div></a><div class="af">Iowa State University</div></div>
+      <div class="member"><a href="https://www.linkedin.com/in/tirtho-roy-apon/" target="_blank" rel="noopener"><div class="ph"><img src="static/images/team/Tirtho.jpg" alt="Tirtho Roy"></div><div class="nm">Tirtho Roy</div></a><div class="af">Iowa State University</div></div>
+      <div class="member"><a href="https://trac-ai.iastate.edu/profiles/zhanhong-jiang/" target="_blank" rel="noopener"><div class="ph"><img src="static/images/team/Zhanhong.jpg" alt="Zhanhong Jiang"></div><div class="nm">Zhanhong Jiang</div></a><div class="af">Iowa State University</div></div>
+      <div class="member"><a href="https://www.engineering.iastate.edu/people/profile/adarsh/" target="_blank" rel="noopener"><div class="ph"><img src="static/images/team/Adarsh.jpg" alt="Adarsh Krishnamurthy"></div><div class="nm">Adarsh Krishnamurthy</div></a><div class="af">Iowa State University</div></div>
+      <div class="member"><a href="https://www.engineering.iastate.edu/people/profile/soumiks/" target="_blank" rel="noopener"><div class="ph"><img src="static/images/team/Soumik.jpg" alt="Soumik Sarkar"></div><div class="nm">Soumik Sarkar</div></a><div class="af">Iowa State University</div></div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="content has-text-centered">
+      <p>This page was built using the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank" rel="noopener">Academic Project Page Template</a>, which was adopted from the <a href="https://nerfies.github.io" target="_blank" rel="noopener">Nerfies</a> project page. This website is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/" target="_blank">Creative Commons Attribution-ShareAlike 4.0 International License</a>. The page code is under the MIT License and the numeric results under CC BY 4.0. Photographs inside the figures come from the SAGE and WebQA benchmarks and keep the licenses of their sources. Details: <a href="https://github.com/ViBES-Lens/ViBES-Lens.github.io/blob/main/LICENSE.md" target="_blank" rel="noopener">LICENSE.md</a>.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="static/js/data.js"></script>
+<script src="static/js/charts.js"></script>
+</body>
+</html>
