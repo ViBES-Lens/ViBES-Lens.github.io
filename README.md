@@ -2,7 +2,7 @@
 
 Project page for **ViBES: Learning Budgeted Multimodal Evidence Selection for Agentic Reasoning**.
 
-> **Status:** the manuscript is under review. It is not yet accepted or published.
+> **Status:** preprint, [arXiv:2611.39967](https://arxiv.org/abs/2611.39967). It is not yet accepted or published.
 
 Live page: https://vibes-lens.github.io/
 

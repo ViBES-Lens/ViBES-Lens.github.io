@@ -3,284 +3,136 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#14304d">
-  <meta name="description" content="ViBES trains 4B and 8B vision-language agents to retrieve, inspect and crop records from an indexed image-text collection within a fixed tool-call budget.">
-  <meta property="og:title" content="ViBES: Learning Budgeted Multimodal Evidence Selection for Agentic Reasoning"/>
-  <meta property="og:description" content="Small multimodal agents that learn where to look: retrieve, inspect and crop under a 10-call budget."/>
-  <meta property="og:url" content="https://vibes-lens.github.io/"/>
-  <meta property="og:image" content="https://vibes-lens.github.io/static/images/teaser.png"/>
-  <link rel="canonical" href="https://vibes-lens.github.io/">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="ViBES is an open-weight multimodal agent that retrieves, inspects and crops records from an indexed image-text collection within a fixed tool-call budget.">
+  <meta property="og:title" content="ViBES: Learning Budgeted Multimodal Evidence Selection for Agentic Reasoning">
+  <meta property="og:description" content="An open-weight multimodal agent for evidence-grounded reasoning over indexed image-text collections.">
+  <meta property="og:url" content="https://vibes-lens.github.io/">
+  <meta property="og:image" content="https://vibes-lens.github.io/static/images/teaser.png">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="citation_title" content="ViBES: Learning Budgeted Multimodal Evidence Selection for Agentic Reasoning">
+  <meta name="citation_author" content="Ganguly, Shreyan"><meta name="citation_author" content="Roy, Tirtho"><meta name="citation_author" content="Jiang, Zhanhong"><meta name="citation_author" content="Krishnamurthy, Adarsh"><meta name="citation_author" content="Sarkar, Soumik">
+  <meta name="citation_date" content="2026/11/29"><meta name="citation_arxiv_id" content="2611.39967"><meta name="citation_pdf_url" content="https://arxiv.org/pdf/2611.39967">
+  <link rel="canonical" href="https://vibes-lens.github.io/">
   <title>ViBES: Learning Budgeted Multimodal Evidence Selection for Agentic Reasoning</title>
-  <link href="https://fonts.googleapis.com/css?family=Google+Sans:400,500,700|Noto+Sans:400,600,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/css/bulma.min.css">
-  <link rel="stylesheet" href="static/css/fontawesome.all.min.css">
-  <link rel="stylesheet" href="static/css/index.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="static/css/vibes.css">
   <script defer src="static/js/fontawesome.all.min.js"></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><div class="bar-in"><a class="brand" href="#top">ViBES</a><nav aria-label="Paper links"><a href="https://arxiv.org/abs/2611.39967">arXiv</a><a href="https://arxiv.org/pdf/2611.39967">PDF</a><a href="#cite">Cite</a></nav></div></header>
 
-<nav class="vb-nav" aria-label="Sections">
-  <div class="inner">
-    <a class="brand" href="#top">ViBES</a>
-    <div class="links">
-      <a href="#tldr">TL;DR</a>
-      <a href="#example">Example</a>
-      <a href="#overview">Method</a>
-      <a href="#abstract">Abstract</a>
-      <a href="#contributions">Contributions</a>
-      <a href="#results">Results</a>
-      <a href="#evidence">Evidence</a>
-      <a href="#lens">ViBES-Lens</a>
-      <a href="#cost">Tools &amp; cost</a>
-      <a href="#limits">Limitations</a>
-      <a href="#BibTeX">BibTeX</a>
-      <a href="#team">Team</a>
-    </div>
-  </div>
-</nav>
+<div class="page" id="top">
+<main id="main">
+<article>
+  <header class="head">
+    <p class="kind"><b>Preprint</b><span>arXiv:2611.39967</span><span>Posted 29 November 2026</span></p>
+    <h1>ViBES: Learning Budgeted Multimodal Evidence Selection for Agentic Reasoning</h1>
+    <p class="authors"><a href="https://www.linkedin.com/in/shreyan-ganguly-467882191/">Shreyan Ganguly</a><sup>*</sup>, <a href="https://www.linkedin.com/in/tirtho-roy-apon/">Tirtho Roy</a><sup>*</sup>, <a href="https://trac-ai.iastate.edu/profiles/zhanhong-jiang/">Zhanhong Jiang</a>, <a href="https://www.engineering.iastate.edu/people/profile/adarsh/">Adarsh Krishnamurthy</a> &amp; <a href="https://www.engineering.iastate.edu/people/profile/soumiks/">Soumik Sarkar</a><sup>&dagger;</sup></p>
+    <p class="affil">Iowa State University, Ames, IA, USA. <sup>*</sup>Equal contribution. <sup>&dagger;</sup>Corresponding author: <a href="mailto:soumiks@iastate.edu">soumiks@iastate.edu</a></p>
+    <p class="btns"><a class="btn solid" href="https://arxiv.org/pdf/2611.39967"><i class="fas fa-file-pdf"></i> Download PDF</a><a class="btn" href="https://arxiv.org/abs/2611.39967">View on arXiv</a><span class="btn off">Code (coming soon)</span></p>
+  </header>
 
-<!-- Hero -->
-<section class="hero vb-hero" id="top">
-  <div class="hero-body">
-    <div class="container is-max-desktop has-text-centered">
+  <section id="abstract"><h2>Abstract</h2>
+    <p class="abs">Recent advances in agentic retrieval-augmented generation (RAG) enable models to iteratively search and reason over external evidence, while multimodal agents further extend these capabilities through visual inspection. However, selecting relevant image–text records and fine-grained visual evidence under limited tool budgets remains challenging, and how these decisions affect the predictability of answer correctness is not well understood. We introduce ViBES, an open-weight multimodal agent for evidence-grounded reasoning over indexed image–text collections that integrates iterative retrieval, record inspection, and targeted visual cropping. We train the agent through supervised fine-tuning and reinforcement learning using a reward that combines answer correctness with recall of annotated supporting records. We further develop ViBES-Lens, a reasoning-conditioned visual region selector that combines the agent's reasoning state with image-patch features to identify informative regions without bounding-box annotations. We evaluate ViBES on two general-purpose benchmarks, MC-Search and WebQA, and SAGE, a specialized plant-disease benchmark that allows us to examine the value of fine-tuning smaller models for domain-specific reasoning. At the 8B scale, ViBES improves average answer accuracy by 13.6 percentage points and gold-evidence recall by 20.2 points over matched one-shot RAG, with gains largely retained across two external agent harnesses without retraining. Notably, on SAGE, our fine-tuned 8B agent outperforms all evaluated external agents, including a 32B model. ViBES-Lens's single-box variant improves trajectory-level correctness-discrimination AUROC by 0.061 on average across six dataset–model configurations while maintaining comparable accuracy.</p>
+  </section>
 
-      <div class="badge-row">
-        <span class="pill review">Under Review</span>
-        <span class="pill"><span class="dot" style="background:var(--ret)"></span>Retrieve</span>
-        <span class="pill"><span class="dot" style="background:var(--ins)"></span>Inspect</span>
-        <span class="pill"><span class="dot" style="background:var(--crp)"></span>Crop</span>
-      </div>
+  <section id="main-findings"><h2>Main</h2>
+    <p>A model cannot read a whole image&ndash;text collection for every question. The evidence may be missing from the first retrieval, may occupy a small part of one image, or may be spread over several regions. An agent therefore has to decide what to retrieve, which records to open and where to look, within a limited number of tool calls (Fig.&nbsp;1).</p>
+    <p><b>Vi</b>sual <b>B</b>udgeted <b>E</b>vidence <b>S</b>election (ViBES) trains a vision&ndash;language model to make these decisions. The work makes three contributions.</p>
+    <ol class="contrib">
+      <li>ViBES, an agentic multimodal retrieval-augmented generation framework for evidence acquisition and visual inspection, trained with rewards for answer correctness and evidence acquisition under a limited tool-call budget.</li>
+      <li>ViBES-Lens, a reasoning-conditioned region selector that returns a single box, a mask or several boxes and is trained without bounding-box annotations.</li>
+      <li>A study of trajectory-level correctness prediction on three benchmarks and two model sizes, which compares ViBES-Lens with the agent&rsquo;s own crop box.</li>
+    </ol>
 
-      <h1 class="title is-1 publication-title">
-        <span class="grad-text">ViBES</span>: Learning Budgeted Multimodal Evidence Selection for Agentic Reasoning
-      </h1>
-      <p class="tagline">A small vision&ndash;language agent learns which records to retrieve, which to open, and where in an image to look, with ten tool calls per question.</p>
+    <figure class="fig" id="f1">
+      <div class="panel"><span class="pl">a</span><div id="fig1"></div></div>
+      <div class="cols2"><div class="panel"><span class="pl">b</span><h4>Test accuracy (%), 8B</h4><p class="key"><span style="--c:#EEDD88">Zero-shot agent</span><span style="--c:#EE8866">Agent + SFT</span><span style="--c:#77AADD">ViBES</span></p><div id="f1-acc"></div></div>
+      <div class="panel"><span class="pl">c</span><h4>AUROC of the answer confidence, 8B</h4><p class="key"><span style="--c:#77AADD">ViBES</span><span style="--c:#3F78B4">ViBES-Lens</span></p><div id="f1-auroc"></div></div></div>
+      <figcaption><b>Fig.&nbsp;1 | ViBES at a glance.</b> <b>a</b>, Three runs on one SAGE test question; only ViBES and ViBES-Lens find the gold entry and answer correctly. <b>b</b>,<b>c</b>, Accuracy and confidence AUROC, where 0.5 is chance. <span class="src">Paper Fig.&nbsp;1. <button type="button" class="lk" onclick="document.getElementById('pf1').click()">View as printed</button></span><img id="pf1" class="zoomable" src="static/images/teaser.png" alt="Figure 1 as printed in the paper" loading="lazy" hidden></figcaption>
+    </figure>
+  </section>
 
-      <div class="publication-authors">
-        <div class="author-list">
-          <span class="author-block"><a href="https://www.linkedin.com/in/shreyan-ganguly-467882191/" target="_blank" rel="noopener">Shreyan Ganguly</a><sup>*</sup></span>
-          <span class="author-block"><a href="https://www.linkedin.com/in/tirtho-roy-apon/" target="_blank" rel="noopener">Tirtho Roy</a><sup>*</sup></span>
-          <span class="author-block"><a href="https://trac-ai.iastate.edu/profiles/zhanhong-jiang/" target="_blank" rel="noopener">Zhanhong Jiang</a></span>
-          <span class="author-block"><a href="https://www.engineering.iastate.edu/people/profile/adarsh/" target="_blank" rel="noopener">Adarsh Krishnamurthy</a></span>
-          <span class="author-block"><a href="https://www.engineering.iastate.edu/people/profile/soumiks/" target="_blank" rel="noopener">Soumik Sarkar</a><sup>&dagger;</sup></span>
-        </div>
-      </div>
-      <div class="affils">Iowa State University, Ames, IA, USA</div>
-      <p class="corr"><sup>*</sup>Equal contribution &nbsp;&middot;&nbsp; <sup>&dagger;</sup>Corresponding author: <a href="mailto:soumiks@iastate.edu">soumiks@iastate.edu</a></p>
+  <section id="approach"><h2>The ViBES agent</h2>
+    <p>At each turn the agent sees the question, its history and the remaining budget, and chooses one action: retrieve, inspect, crop or answer (Fig.&nbsp;2). It may make 10 tool calls, with at most three retrievals, three inspections and four crops. The index is the only source of evidence, and no system uses web search.</p>
+    <p>Training starts with supervised fine-tuning (SFT) on correct teacher episodes and continues with group relative policy optimization (GRPO). The reward is the token F1 of the answer plus 0.5 times the recall of the annotated gold records, so the agent is also rewarded for finding the evidence.</p>
+    <p>ViBES-Lens then replaces the crop box that the frozen agent writes. It scores image patches against the agent&rsquo;s reasoning state and selects a region from the resulting attention map.</p>
+    <figure class="fig" id="f2"><div class="panel"><div id="fig2"></div></div>
+      <figcaption><b>Fig.&nbsp;2 | Overview of ViBES and ViBES-Lens.</b> The agent gathers evidence from an indexed collection, and ViBES-Lens selects image regions at a crop request. Select any block for details. <span class="src">Paper Fig.&nbsp;2. <button type="button" class="lk" onclick="document.getElementById('pf2').click()">View as printed</button></span><img id="pf2" class="zoomable" src="static/images/overview.png" alt="Figure 2 as printed in the paper" loading="lazy" hidden></figcaption></figure>
+  </section>
 
-      <div class="publication-links">
-        <span class="link-block"><a href="https://arxiv.org/pdf/2611.39967" target="_blank" rel="noopener" class="button is-normal is-rounded is-dark"><span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper</span></a></span>
-        <span class="link-block"><a href="https://arxiv.org/abs/2611.39967" target="_blank" rel="noopener" class="button is-normal is-rounded is-dark"><span class="icon"><i class="fas fa-archive"></i></span><span>arXiv</span></a></span>
-        <span class="link-block"><a class="button is-normal is-rounded is-dark is-soon" aria-disabled="true"><span class="icon"><i class="fab fa-github"></i></span><span>Code (soon)</span></a></span>
-        <span class="link-block"><a href="#results" class="button is-normal is-rounded is-dark"><span class="icon"><i class="fas fa-table"></i></span><span>Results</span></a></span>
-        <span class="link-block"><a href="#BibTeX" class="button is-normal is-rounded is-dark"><span class="icon"><i class="fas fa-quote-right"></i></span><span>BibTeX</span></a></span>
-      </div>
+  <section id="accuracy"><h2>Agentic search improves accuracy</h2>
+    <p>On matched questions, ViBES at 8B is 13.6 accuracy points above one-shot RAG (Fig.&nbsp;3 and Table&nbsp;1). The zero-shot agent already recovers about half of this gain, so the interactive loop helps before any training. GRPO then improves on the SFT agent in every column of our loop.</p>
+    <p>Fine-tuning small models matters most in the specialized domain. On SAGE, ViBES and RAG-SFT at 8B exceed the best external agent by 7.5 and 6.3 points, and a 32B model by about 20 points. On WebQA, the SenseNova-MARS weights remain ahead.</p>
+    <figure class="fig" id="f3"><div class="panel"><div id="chart-acc"></div></div>
+      <figcaption><b>Fig.&nbsp;3 | Answer accuracy on three benchmarks.</b> Each point is one test run; the dashed line marks one-shot RAG. Pi and OC are the pi and OpenCode harnesses, run with the 8B weights. <span class="src">Paper Table&nbsp;2 and Fig.&nbsp;5.</span></figcaption></figure>
+    <div class="tbl"><p class="cap"><b>Table&nbsp;1 | End-to-end answer accuracy (%)</b></p><div class="scroll"><table><thead><tr><th></th><th colspan="4">MC-Search</th><th colspan="4">WebQA</th><th colspan="4">SAGE</th></tr><tr><th>System</th><th>8B</th><th>4B</th><th>Pi</th><th>OC</th><th>8B</th><th>4B</th><th>Pi</th><th>OC</th><th>8B</th><th>4B</th><th>Pi</th><th>OC</th></tr></thead><tbody><tr class="grp"><td colspan="13">In-house baselines</td></tr><tr><td>Closed-book</td><td>6.6</td><td>6.6</td><td>4.9</td><td>1.1</td><td>42.9</td><td>40.0</td><td>35.6</td><td>34.2</td><td>24.9</td><td>21.4</td><td>28.8</td><td>22.6</td></tr><tr><td>One-shot RAG</td><td>28.9</td><td>27.0</td><td>28.9</td><td>27.8</td><td>55.7</td><td>58.3</td><td>55.8</td><td>55.8</td><td>26.2</td><td>24.5</td><td>23.7</td><td>20.2</td></tr><tr><td>RAG-SFT</td><td>27.9</td><td>24.0</td><td>28.9</td><td>28.9</td><td>63.5</td><td>61.4</td><td>62.8</td><td>63.2</td><td>41.3</td><td><u>37.9</u></td><td>24.2</td><td>20.6</td></tr><tr><td>Agent, zero-shot</td><td>37.1</td><td><u>36.0</u></td><td>41.5</td><td>39.9</td><td>64.3</td><td>59.8</td><td>63.0</td><td>60.8</td><td>36.7</td><td>28.6</td><td>31.7</td><td>33.6</td></tr><tr><td>Agent + SFT</td><td>37.9</td><td>32.9</td><td><u>42.3</u></td><td><b>40.7</b></td><td>65.9</td><td>58.2</td><td>64.6</td><td>62.4</td><td>33.1</td><td>31.2</td><td>28.1</td><td>30.0</td></tr><tr class="grp"><td colspan="13">External checkpoints</td></tr><tr><td>DeepEyes + cards</td><td>20.8</td><td>&ndash;</td><td>23.2</td><td>21.3</td><td>28.3</td><td>&ndash;</td><td>54.0</td><td>51.2</td><td>22.0</td><td>&ndash;</td><td>22.1</td><td>19.7</td></tr><tr><td>Qwen2.5-VL</td><td>23.8</td><td>&ndash;</td><td>22.4</td><td>23.0</td><td>44.3</td><td>&ndash;</td><td>44.0</td><td>42.2</td><td>19.9</td><td>&ndash;</td><td>19.0</td><td>18.2</td></tr><tr><td>Qwen2.5-VL-32B-AWQ (4-bit)</td><td>24.4*</td><td>&ndash;</td><td>17.4</td><td>31.3</td><td>38.7*</td><td>&ndash;</td><td>28.8</td><td>48.6</td><td>21.5*</td><td>&ndash;</td><td>21.8</td><td>21.1</td></tr><tr><td>DeepEyes weights</td><td>31.3</td><td>&ndash;</td><td>25.3</td><td>22.2</td><td>53.1</td><td>&ndash;</td><td>51.4</td><td>49.2</td><td>25.6</td><td>&ndash;</td><td>22.5</td><td>23.2</td></tr><tr><td>MMSearch-R1 weights</td><td>27.8</td><td>&ndash;</td><td>24.3</td><td>25.6</td><td>52.2</td><td>&ndash;</td><td>44.4</td><td>44.0</td><td>22.3</td><td>&ndash;</td><td>20.9</td><td>20.9</td></tr><tr><td>SenseNova-MARS weights</td><td><u>40.8</u></td><td>&ndash;</td><td>37.9</td><td>36.5</td><td><b>69.4</b></td><td>&ndash;</td><td><u>67.7</u></td><td>65.5</td><td>35.0</td><td>&ndash;</td><td>31.7</td><td>30.5</td></tr><tr class="grp"><td colspan="13">This work</td></tr><tr class=ours><td>ViBES (ours)</td><td><b>42.7</b></td><td><b>38.6</b></td><td><b>43.1</b></td><td><u>40.1</u></td><td>66.4</td><td><u>65.0</u></td><td>67.2</td><td><u>67.2</u></td><td><b>42.5</b></td><td>36.9</td><td><u>42.7</u></td><td><u>42.4</u></td></tr><tr class=ours><td>ViBES-Lens (ours)</td><td><b>42.7</b></td><td><b>38.6</b></td><td><b>43.1</b></td><td><u>40.1</u></td><td><u>66.8</u></td><td><b>65.4</b></td><td><b>68.4</b></td><td><b>67.4</b></td><td><u>42.2</u></td><td><b>39.1</b></td><td><b>43.6</b></td><td><b>42.9</b></td></tr></tbody></table></div>
+      <p class="note">8B and 4B, our execution loop; Pi and OC, 8B models in the pi and OpenCode harnesses. Bold, best in column; underline, second best. *32B model in the 8B column. &ndash;, no model of that size exists for the setting. The ViBES-Lens row uses <i>N</i> = 4 boxes. MC-Search agents in this table never crop, so ViBES-Lens repeats ViBES there. One run per cell. Paper Table&nbsp;2.</p></div>
+  </section>
 
-      <!-- animated episode -->
-      <div class="episode" aria-label="Interactive example of one episode">
-        <div class="q">
-          <span class="tag">One episode</span>
-          <span>Which disease does this soybean plant have?</span>
-          <span class="budget">calls left <b id="left">10</b> / 10</span>
-        </div>
-        <div class="ep-ctl"><div id="ep-runs"></div><button id="ep-play" class="ep-play" type="button" aria-label="Pause"><i class="fas fa-pause"></i></button></div>
-        <div class="slots" id="slots">
-          <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
-          <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
-        </div>
-        <p class="ep-note" id="epnote">&nbsp;</p>
-        <div class="legend">
-          <span style="--c:var(--ret)">Retrieve records</span>
-          <span style="--c:var(--ins)">Inspect a record</span>
-          <span style="--c:var(--crp)">Crop a region</span>
-        </div>
-      </div>
+  <section id="evidence"><h2>Accuracy follows the evidence</h2>
+    <p>ViBES raises gold-evidence recall by 20.2 points over one-shot RAG, and gains most where the first retrieval misses the gold records (Fig.&nbsp;4a). On MC-Search and SAGE, accuracy rises from at most one in five questions without any gold record to about three in four with all of them (Fig.&nbsp;4b).</p>
+    <p>A replay on SAGE separates evidence from answering. With the answerer fixed, the observations collected by the GRPO agent raise accuracy by 7.5 and 9.1 points. With the observations fixed, changing the answerer moves it by 0.7 and 2.2 points (Fig.&nbsp;4c). Evidence acquisition is therefore a major contributor to accuracy.</p>
+    <figure class="fig" id="f4"><div class="cols3"><div class="panel"><span class="pl">a</span><h4>Gold-evidence recall (%)</h4><p class="key"><span style="--c:#8A8A8A">One-shot RAG</span><span style="--c:#3F78B4">ViBES</span></p><div id="chart-recall"></div></div><div class="panel"><span class="pl">b</span><h4>Accuracy by evidence found</h4><div id="chart-evacc"></div></div><div class="panel"><span class="pl">c</span><h4>Replay on SAGE</h4><p class="key"><span style="--c:#EE8866">SFT answerer</span><span style="--c:#77AADD">GRPO answerer</span></p><div id="chart-replay"></div></div></div>
+      <figcaption><b>Fig.&nbsp;4 | Retrieved evidence drives accuracy at 8B.</b> <b>a</b>, Share of gold records retrieved (ViBES on WebQA: image questions). <b>b</b>, ViBES accuracy by gold records found. <b>c</b>, Accuracy on stored observations. <span class="src">Paper Table&nbsp;S1, Fig.&nbsp;S3 and Appendix C.</span></figcaption></figure>
+  </section>
 
-      <div class="stat-strip">
-        <div class="stat"><div class="num" data-to="13.6" data-pre="+">+13.6</div><div class="lbl">accuracy points over one-shot RAG, matched questions</div></div>
-        <div class="stat"><div class="num" data-to="20.2" data-pre="+">+20.2</div><div class="lbl">points of gold-evidence recall</div></div>
-        <div class="stat"><div class="num">6 / 6</div><div class="lbl">settings where the learned box raises correctness AUROC (mean +0.061)</div></div>
-        <div class="stat"><div class="num">2</div><div class="lbl">other agent harnesses, same weights, no retraining</div></div>
-      </div>
-    </div>
-  </div>
-</section>
+  <section id="lens"><h2>ViBES-Lens makes correctness easier to predict</h2>
+    <p>With the agent fixed, the one-box mode of ViBES-Lens is level with the agent&rsquo;s own box in accuracy, and the mask is slightly below it. The <i>N</i>-box mode is 0.7 points above at 8B and 0.5 points at 4B (Fig.&nbsp;5a). No mode gives a clear and consistent accuracy gain.</p>
+    <p>The difference appears in confidence. A yes-or-no probe at each crop asks the frozen agent whether the needed information is visible. With one box, the probe separates correct from incorrect answers better in all six dataset and size pairs, with a mean AUROC gain of 0.061 (Fig.&nbsp;5b). The mask also gains in all six pairs (mean 0.054), and <i>N</i> boxes gain in four (mean 0.009). Changes in calibration are small and mixed (Extended Data Table&nbsp;3).</p>
+    <figure class="fig" id="f5"><div class="panel"><span class="pl">a</span><h4>Change in accuracy from the agent&rsquo;s own box (points)</h4><p class="key"><span style="--c:#3F78B4">8B</span><span class="open" style="--c:#3F78B4">4B</span></p><div id="chart-crop"></div></div><div class="panel"><span class="pl">b</span><h4>Change in AUROC of correctness prediction</h4><div id="chart-auroc"></div></div>
+      <figcaption><b>Fig.&nbsp;5 | ViBES-Lens keeps accuracy level and improves correctness prediction.</b> Differences from the agent&rsquo;s own box, by crop mode. <b>a</b>, One run each in our loop, pi and OpenCode (MC-Search 8B: zero-shot agent). <b>b</b>, Questions where both systems crop. <span class="src">Paper Tables 3 and 4.</span></figcaption></figure>
+  </section>
 
-<!-- TL;DR -->
-<section class="section" id="tldr">
-  <div class="container reveal">
-    <div class="tldr-card">
-      <div class="hd"><i class="fas fa-lightbulb"></i> The question</div>
-      <div class="bd">
-        <p>A model cannot read a whole image&ndash;text collection for every question. It has to choose a few records, and often a small part of one image. One-shot retrieval makes this choice once, and when it misses the supporting record, the answer is usually wrong.</p>
-        <p>ViBES lets the model make the choice step by step. After each tool call it sees the result and the budget that remains, and then decides what to retrieve, open or crop next. We train this behaviour with supervised fine-tuning followed by reinforcement learning, and the reward counts both the answer and the annotated evidence that the agent found.</p>
-        <p class="key"><b class="k">TL;DR</b>Training a 4B or 8B agent to gather evidence under a budget raises both <b>gold-evidence recall</b> and <b>answer accuracy</b>, and the gain is largest when the first retrieval misses.</p>
-      </div>
-    </div>
-  </div>
-</section>
+  <section id="cost"><h2>Tool use, cost and portability</h2>
+    <p>ViBES makes 5.8 to 8.4 of the 10 allowed calls per question, the most on every dataset (Fig.&nbsp;6). It reaches the evidence early: after three calls it has retrieved 64.4% of the gold records on WebQA and 54.3% on SAGE, more than the zero-shot agent after ten (61.7% and 48.6%). The cost is high. ViBES processes 10 to 19 times as many prompt tokens per question as one-shot RAG.</p>
+    <p>The 8B weights also run in two other agent harnesses without retraining. ViBES is above every in-house baseline in five of the six harness and dataset pairs, and 15.1 points above one-shot RAG in the same harness on average.</p>
+    <figure class="fig" id="f6"><div class="panel"><span class="pl">a</span><h4>Accuracy and tool calls, 8B systems</h4><div id="chart-cost"></div></div><div class="cols2"><div class="panel"><span class="pl">b</span><h4>Tool calls per question at test time</h4><div id="chart-tools"></div></div><div class="panel"><span class="pl">c</span><h4>Tool calls during reinforcement learning, 8B</h4><div id="chart-train"></div></div></div>
+      <figcaption><b>Fig.&nbsp;6 | ViBES uses more of its tool budget.</b> <b>a</b>, All systems share a limit of 10 calls; WebQA question subsets differ between systems. <b>b</b>,<b>c</b>, Calls by tool on WebQA and SAGE. <span class="src">Paper Figs.&nbsp;3 and 4.</span></figcaption></figure>
+  </section>
 
-<!-- Example -->
-<section class="section is-tint" id="example">
-  <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">Figure 1</span><h2 class="title is-3">One question, three runs</h2></div>
-    <div class="chart-card f1-card"><div id="fig1"></div></div>
-    <div class="chart-grid two" style="margin-top:1rem">
-      <div class="chart-card"><h3 class="ch-title">Test accuracy (%), 8B</h3><p class="ch-sub"><span class="k" style="--c:#f4a81d">Zero-shot agent</span><span class="k" style="--c:#ee7733">Agent + SFT</span><span class="k" style="--c:#0077bb">ViBES</span></p><div id="f1-acc"></div></div>
-      <div class="chart-card"><h3 class="ch-title">AUROC of the answer confidence, 8B</h3><p class="ch-sub"><span class="k" style="--c:#33a1e8">ViBES</span><span class="k" style="--c:#0b3d91">ViBES + learned box</span> &nbsp;0.5 is chance.</p><div id="f1-auroc"></div></div>
-    </div>
-    <p class="paper-fig"><button type="button" class="pf-btn" onclick="document.getElementById('pf1').click()"><i class="fas fa-image"></i> See Figure 1 as printed in the paper</button><img id="pf1" class="zoomable nohint" src="static/images/teaser.png" alt="Figure 1 as printed in the paper" hidden></p>
-  </div>
-</section>
+  <section id="robust"><h2>Results hold across training seeds</h2>
+    <p>We retrained GRPO at 8B with two more seeds from the same SFT checkpoint. Accuracy varies by a standard deviation of 0.2 to 1.6 points, and every seed stays well above one-shot RAG in our loop (Fig.&nbsp;7). Over the three seeds, the one-box mode improves AUROC by 0.037 &plusmn; 0.012 (mean &plusmn; s.d.), and in eight of nine dataset and seed pairs.</p>
+    <figure class="fig" id="f7"><div class="panel"><p class="key"><span style="--c:#3F78B4">Seed 17 (main results)</span><span class="open" style="--c:#3F78B4">Seeds 18 and 19</span></p><div id="chart-seeds"></div></div>
+      <figcaption><b>Fig.&nbsp;7 | ViBES accuracy over three training seeds.</b> Each point is the test accuracy of one 8B agent in our loop or in a harness (<i>n</i> = 3 seeds). <span class="src">Paper Table&nbsp;S2.</span></figcaption></figure>
+  </section>
 
-<!-- Method -->
-<section class="section" id="overview">
-  <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">Figure 2</span><h2 class="title is-3">Overview of ViBES</h2></div>
-    <div class="chart-card f2-card"><div id="fig2"></div></div>
-    <p class="paper-fig"><button type="button" class="pf-btn" onclick="document.getElementById('pf2').click()"><i class="fas fa-image"></i> See Figure 2 as printed in the paper</button><img id="pf2" class="zoomable nohint" src="static/images/overview.png" alt="Figure 2 as printed in the paper" hidden></p>
-    <div class="sites">
-      <div class="site" style="--c:var(--ret);--k:var(--ret-ink)"><div class="n"><i class="fas fa-search"></i></div><h3>Retrieve</h3><p>Search the index by text, by image or by both. At most 3 retrievals, and the first one is the same as one-shot RAG.</p></div>
-      <div class="site" style="--c:var(--ins);--k:var(--ins-ink)"><div class="n"><i class="fas fa-eye"></i></div><h3>Inspect</h3><p>Open one retrieved record in full: its text and its image. At most 3 inspections.</p></div>
-      <div class="site" style="--c:var(--crp);--k:var(--crp-ink)"><div class="n"><i class="fas fa-crop-alt"></i></div><h3>Crop</h3><p>Look closer at a region. The box comes from the agent itself or from a learned selector. At most 4 crops.</p></div>
-    </div>
-    <div class="takeaway"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>The reward is answer token F1 plus recall of the annotated supporting records, so the agent is paid for finding the evidence and for the answer.</span></div>
-  </div>
-</section>
+  <section id="limits"><h2>Limitations</h2>
+    <p>The supervised training data come only from successful teacher episodes, so they may underrepresent hard cases of evidence acquisition and limit the diversity of learned reasoning. ViBES-Lens improves correctness discrimination but does not consistently improve accuracy. The reward does not penalize calls, so the agent keeps calling tools after the evidence is complete. The two harnesses show portability to two integrations, and do not establish harness invariance.</p>
+  </section>
 
-<!-- Abstract -->
-<section class="section is-tint" id="abstract">
-  <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">Paper</span><h2 class="title is-3">Abstract</h2></div>
-    <div class="prose has-text-justified"><p>Multimodal reasoning requires selecting relevant visual and textual evidence without presenting a model with an entire collection. We study this problem in fixed, indexed image&ndash;text collections whose benchmarks identify the supporting records, which allows retrieval to be measured separately from answer quality. ViBES fine-tunes 4B and 8B vision&ndash;language models to retrieve, inspect, and crop records within a fixed tool-call budget. Its reinforcement-learning reward combines answer token F1 with recall of the annotated supporting records. Fixed-observation replays show that the observations collected after reinforcement learning improve a fixed answerer more than changing the answering checkpoint. Across MC-Search, WebQA, and SAGE, ViBES improves gold-record recall and answer accuracy over one-shot RAG, with more inference calls, and the largest gains occur when the first retrieval misses the gold record. The same checkpoint and tools retain this advantage in two open-source agent harnesses without retraining. With the agent loop fixed, ViBES and SenseNova-MARS-8B are not distinguishable on MC-Search and WebQA, while their SAGE ordering depends on the evaluation protocol. Exploratory crop experiments find no reliable advantage for learned crop selectors over agent-generated boxes. A preregistered training gate failed, so all trained-agent results are exploratory.</p></div>
-  </div>
-</section>
+  <section id="methods"><h2>Methods</h2>
+    <h3>Datasets</h3>
+    <p>MC-Search asks long-form, multi-fact questions. WebQA asks short-answer questions, and its image questions are used for the ViBES cells, the matched comparisons and the crop analyses. SAGE asks for the disease label of a plant photograph. MultiModalQA contains image&ndash;text questions without tables; its results are in Extended Data Table&nbsp;5 and are not part of the main averages.</p>
+    <h3>Model and index</h3>
+    <p>The policy is Qwen3-VL-Instruct with 8B or 4B parameters. Qwen3-VL-Embedding-2B indexes every record by its text, its image and both. Every episode starts from one seeded retrieval, which is also the input of one-shot RAG and counts towards the budget.</p>
+    <h3>Training</h3>
+    <p>SFT trains LoRA adapters of rank 16. GRPO samples eight episodes for each of 32 questions per step at temperature 0.8, with a learning rate of 2 &times; 10<sup>&minus;5</sup>. One agent is trained per dataset and model size. The ViBES-Lens selectors are trained afterwards, against the frozen agent.</p>
+    <h3>Baselines</h3>
+    <p>Closed-book answers without retrieval. One-shot RAG answers from the five records of the seeded retrieval, and RAG-SFT fine-tunes that answer step. The zero-shot agent uses the base model with our tools, and Agent + SFT stops before GRPO. External checkpoints read the same index.</p>
+    <h3>Correctness prediction</h3>
+    <p>The confidence of a trajectory is the mean log-odds of &ldquo;Yes&rdquo; against &ldquo;No&rdquo; over its crop requests, computed without changing the episode. AUROC uses this score directly. The expected calibration error (ECE) and Brier score use cross-fitted Platt scaling.</p>
+  </section>
 
-<!-- Contributions -->
-<section class="section" id="contributions">
-  <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">Contributions</span><h2 class="title is-3">What ViBES adds</h2></div>
-    <div class="contrib">
-      <div class="cc"><span class="id">C1</span><h3>An agent trained to gather evidence</h3><p>An agentic multimodal RAG framework with iterative retrieval, inspection and visual cropping over indexed image&ndash;text collections, trained with SFT and reinforcement learning on a reward for both the answer and the evidence.</p></div>
-      <div class="cc"><span class="id">C2</span><h3>Reasoning-conditioned region selection</h3><p>A selector that uses the agent's reasoning state and the image patch features to choose where to look. It comes in single-region, masked-region and multi-region (<b>ViBES-Lens</b>) forms and is trained without bounding-box labels.</p></div>
-      <div class="cc"><span class="id">C3</span><h3>Does the trajectory tell us when the answer is right?</h3><p>A study of trajectory-level correctness prediction. Across three benchmarks and two model sizes, learned cropping raises the AUROC of correctness prediction over the agent's own boxes at similar answer accuracy.</p></div>
-    </div>
-  </div>
-</section>
+  <section id="extended"><h2>Extended data</h2>
+    <details class="tbl"><summary><b>Extended Data Table&nbsp;1 | Gold-evidence recall of every system (%)</b></summary><div class="scroll"><table><thead><tr><th></th><th colspan="4">MC-Search</th><th colspan="4">WebQA</th><th colspan="4">SAGE</th></tr><tr><th>System</th><th>8B</th><th>4B</th><th>Pi</th><th>OC</th><th>8B</th><th>4B</th><th>Pi</th><th>OC</th><th>8B</th><th>4B</th><th>Pi</th><th>OC</th></tr></thead><tbody><tr class="grp"><td colspan="13">In-house baselines</td></tr><tr><td>One-shot RAG</td><td>27.5</td><td>27.5</td><td>27.3</td><td>27.3</td><td>49.0</td><td>49.0</td><td>51.1</td><td>51.1</td><td>28.1</td><td>28.4</td><td>28.3</td><td>28.3</td></tr><tr><td>RAG-SFT</td><td>27.5</td><td>27.5</td><td>27.3</td><td>27.3</td><td>49.0</td><td>49.0</td><td>51.1</td><td>51.1</td><td>28.1</td><td>28.1</td><td>28.3</td><td>28.3</td></tr><tr><td>Agent, zero-shot</td><td>39.3</td><td>38.3</td><td>38.8</td><td>37.1</td><td>63.6</td><td>61.7</td><td>60.5</td><td>56.3</td><td>48.6</td><td>48.3</td><td>47.1</td><td>52.0</td></tr><tr><td>Agent + SFT</td><td>39.6</td><td><u>39.1</u></td><td><u>39.1</u></td><td><u>37.4</u></td><td>62.7</td><td>61.1</td><td>59.6</td><td>55.4</td><td>46.4</td><td>45.3</td><td>44.9</td><td>49.8</td></tr><tr class="grp"><td colspan="13">External checkpoints</td></tr><tr><td>DeepEyes + cards</td><td>27.5</td><td>&ndash;</td><td>27.3</td><td>27.3</td><td>49.0</td><td>&ndash;</td><td>51.3</td><td>51.3</td><td>15.7</td><td>&ndash;</td><td>28.3</td><td>28.3</td></tr><tr><td>Qwen2.5-VL</td><td>33.4</td><td>&ndash;</td><td>27.3</td><td>27.3</td><td>55.2</td><td>&ndash;</td><td>51.3</td><td>51.3</td><td>30.9</td><td>&ndash;</td><td>28.3</td><td>28.3</td></tr><tr><td>Qwen2.5-VL-32B-AWQ</td><td>27.3*</td><td>&ndash;</td><td>27.3</td><td>27.3</td><td>51.3*</td><td>&ndash;</td><td>51.3</td><td>51.3</td><td>28.3*</td><td>&ndash;</td><td>28.3</td><td>28.3</td></tr><tr><td>DeepEyes weights</td><td>35.8</td><td>&ndash;</td><td>30.2</td><td>27.9</td><td>58.9</td><td>&ndash;</td><td>57.1</td><td>56.6</td><td>35.4</td><td>&ndash;</td><td>39.4</td><td>37.5</td></tr><tr><td>MMSearch-R1 weights</td><td>35.3</td><td>&ndash;</td><td>28.1</td><td>27.6</td><td>57.8</td><td>&ndash;</td><td>52.4</td><td>51.6</td><td>31.9</td><td>&ndash;</td><td>29.7</td><td>28.4</td></tr><tr><td>SenseNova-MARS weights</td><td><b>41.0</b></td><td>&ndash;</td><td>38.1</td><td>36.7</td><td><u>64.2</u></td><td>&ndash;</td><td>62.5</td><td>60.3</td><td>52.1</td><td>&ndash;</td><td>54.5</td><td>51.8</td></tr><tr class="grp"><td colspan="13">This work</td></tr><tr class=ours><td>ViBES (ours)</td><td><u>40.4</u></td><td><b>39.9</b></td><td><b>39.5</b></td><td><b>38.7</b></td><td><b>65.9</b></td><td><b>66.3</b></td><td><u>65.5</u></td><td><u>61.5</u></td><td><b>62.3</b></td><td><b>60.0</b></td><td><u>61.7</u></td><td><u>57.8</u></td></tr><tr class=ours><td>ViBES-Lens (ours)</td><td><u>40.4</u></td><td><b>39.9</b></td><td><b>39.5</b></td><td><b>38.7</b></td><td><b>65.9</b></td><td><u>66.2</u></td><td><b>66.1</b></td><td><b>61.9</b></td><td><u>61.5</u></td><td><u>59.9</u></td><td><b>63.0</b></td><td><b>58.1</b></td></tr></tbody></table></div><p class="note">Share of the retrievable gold records that a system retrieves, one run per cell. Bold, best; underline, second best. *32B model in the 8B column. The ViBES and ViBES-Lens rows use the WebQA image questions. Paper Table&nbsp;S1.</p></details>
+    <details class="tbl"><summary><b>Extended Data Table&nbsp;2 | Accuracy by crop mechanism (%)</b></summary><div class="scroll"><table><thead><tr><th></th><th></th><th colspan="3">MC-Search, 8B</th><th colspan="3">MC-Search, 4B</th><th colspan="3">WebQA, 8B</th><th colspan="3">WebQA, 4B</th><th colspan="3">SAGE, 8B</th><th colspan="3">SAGE, 4B</th></tr><tr><th>Method</th><th class="l">Crop regions</th><th>Loop</th><th>Pi</th><th>OC</th><th>Loop</th><th>Pi</th><th>OC</th><th>Loop</th><th>Pi</th><th>OC</th><th>Loop</th><th>Pi</th><th>OC</th><th>Loop</th><th>Pi</th><th>OC</th><th>Loop</th><th>Pi</th><th>OC</th></tr></thead><tbody><tr><td>ViBES</td><td class="l">own box</td><td><u>38.9</u></td><td>40.2</td><td><u>38.5</u></td><td><b>41.8</b></td><td><b>37.0</b></td><td>37.7</td><td><u>66.4</u></td><td>67.2</td><td><u>67.2</u></td><td><u>65.0</u></td><td><b>63.8</b></td><td><u>62.6</u></td><td><u>42.5</u></td><td>42.7</td><td>42.4</td><td>36.9</td><td>32.6</td><td><u>36.7</u></td></tr><tr><td>ViBES-Lens</td><td class="l">one box</td><td>38.6</td><td><u>42.1</u></td><td>38.2</td><td>41.1</td><td>35.8</td><td>37.9</td><td>66.0</td><td>66.4</td><td>65.8</td><td>64.4</td><td>62.6</td><td>62.2</td><td><b>43.1</b></td><td><u>43.4</u></td><td><u>42.5</u></td><td><u>38.4</u></td><td><u>34.6</u></td><td><b>36.9</b></td></tr><tr><td>ViBES-Lens</td><td class="l">mask</td><td><b>39.5</b></td><td>41.4</td><td>38.0</td><td><u>41.4</u></td><td>35.4</td><td><b>39.5</b></td><td>66.2</td><td><u>67.8</u></td><td>65.4</td><td><u>65.0</u></td><td>62.4</td><td>61.6</td><td>41.7</td><td>40.8</td><td>42.2</td><td>36.9</td><td>32.6</td><td>35.8</td></tr><tr><td>ViBES-Lens</td><td class="l"><i>N</i> = 4 boxes</td><td>38.5</td><td><b>42.7</b></td><td><b>39.5</b></td><td><b>41.8</b></td><td><u>36.3</u></td><td><u>38.2</u></td><td><b>66.8</b></td><td><b>68.4</b></td><td><b>67.4</b></td><td><b>65.4</b></td><td><u>63.0</u></td><td><b>63.4</b></td><td>42.2</td><td><b>43.6</b></td><td><b>42.9</b></td><td><b>39.1</b></td><td><b>34.8</b></td><td><b>36.9</b></td></tr></tbody></table></div><p class="note">The agent is fixed and the crop mechanism varies, one run per cell. MC-Search at 8B uses the zero-shot agent with cropping enabled. Bold, best; underline, second best. Paper Table&nbsp;3.</p></details>
+    <details class="tbl"><summary><b>Extended Data Table&nbsp;3 | Correctness prediction, ViBES-Lens minus own box</b></summary><div class="scroll"><table><thead><tr><th></th><th colspan="3">8B</th><th colspan="3">4B</th></tr><tr><th>Dataset</th><th>&Delta;AUROC</th><th>&Delta;ECE</th><th>&Delta;Brier</th><th>&Delta;AUROC</th><th>&Delta;ECE</th><th>&Delta;Brier</th></tr></thead><tbody><tr class="grp"><td colspan="7">ViBES-Lens, one box</td></tr><tr><td>WebQA</td><td class="g">+0.036</td><td class="b">+0.024</td><td class="b">+0.004</td><td class="g">+0.022</td><td class="b">+0.022</td><td class="b">+0.002</td></tr><tr><td>SAGE</td><td class="g">+0.069</td><td class="g">&minus;0.049</td><td class="g">&minus;0.020</td><td class="g">+0.073</td><td class="g">&minus;0.010</td><td class="g">&minus;0.029</td></tr><tr><td>MC-Search</td><td class="g">+0.029</td><td class="g">&minus;0.018</td><td class="g">&minus;0.005</td><td class="g">+0.136</td><td class="b">+0.020</td><td class="b">+0.004</td></tr><tr><td>Mean</td><td class="g">+0.045</td><td class="g">&minus;0.014</td><td class="g">&minus;0.007</td><td class="g">+0.077</td><td class="b">+0.010</td><td class="g">&minus;0.008</td></tr><tr class="grp"><td colspan="7">ViBES-Lens, mask</td></tr><tr><td>WebQA</td><td class="g">+0.052</td><td class="b">+0.011</td><td class="g">&minus;0.001</td><td class="g">+0.062</td><td class="b">+0.014</td><td>0.000</td></tr><tr><td>SAGE</td><td class="g">+0.065</td><td class="b">+0.058</td><td class="g">&minus;0.003</td><td class="g">+0.016</td><td class="g">&minus;0.015</td><td class="g">&minus;0.013</td></tr><tr><td>MC-Search</td><td class="g">+0.108</td><td class="g">&minus;0.003</td><td class="g">&minus;0.015</td><td class="g">+0.018</td><td class="g">&minus;0.041</td><td class="b">+0.002</td></tr><tr><td>Mean</td><td class="g">+0.075</td><td class="b">+0.022</td><td class="g">&minus;0.006</td><td class="g">+0.032</td><td class="g">&minus;0.014</td><td class="g">&minus;0.004</td></tr><tr class="grp"><td colspan="7">ViBES-Lens, <i>N</i> = 4 boxes</td></tr><tr><td>WebQA</td><td class="g">+0.011</td><td class="b">+0.008</td><td>0.000</td><td class="g">+0.014</td><td class="b">+0.011</td><td class="g">&minus;0.003</td></tr><tr><td>SAGE</td><td class="b">&minus;0.008</td><td class="g">&minus;0.016</td><td class="b">+0.001</td><td class="g">+0.041</td><td class="g">&minus;0.042</td><td class="g">&minus;0.023</td></tr><tr><td>MC-Search</td><td class="g">+0.003</td><td class="g">&minus;0.037</td><td class="g">&minus;0.007</td><td class="b">&minus;0.010</td><td class="g">&minus;0.002</td><td class="g">&minus;0.005</td></tr><tr><td>Mean</td><td class="g">+0.002</td><td class="g">&minus;0.015</td><td class="g">&minus;0.002</td><td class="g">+0.015</td><td class="g">&minus;0.011</td><td class="g">&minus;0.010</td></tr></tbody></table></div><p class="note">Teal, ViBES-Lens better; orange, worse. Higher &Delta;AUROC and lower &Delta;ECE and &Delta;Brier are better. Paper Table&nbsp;4.</p></details>
+    <details class="tbl"><summary><b>Extended Data Table&nbsp;4 | ViBES accuracy over three GRPO seeds at 8B (%)</b></summary><div class="scroll"><table><thead><tr><th></th><th colspan="4">Loop</th><th colspan="4">Pi</th><th colspan="4">OC</th><th></th></tr><tr><th>Dataset</th><th>s17</th><th>s18</th><th>s19</th><th>Mean &plusmn; s.d.</th><th>s17</th><th>s18</th><th>s19</th><th>Mean &plusmn; s.d.</th><th>s17</th><th>s18</th><th>s19</th><th>Mean &plusmn; s.d.</th><th>&Delta;RAG (Loop)</th></tr></thead><tbody><tr><td>MC-Search</td><td>42.7</td><td>39.8</td><td>40.5</td><td>41.0 &plusmn; 1.5</td><td>43.1</td><td>40.4</td><td>40.9</td><td>41.5 &plusmn; 1.4</td><td>40.1</td><td>40.5</td><td>40.5</td><td>40.4 &plusmn; 0.2</td><td class="g">+12.1</td></tr><tr><td>WebQA</td><td>66.4</td><td>68.4</td><td>67.8</td><td>67.5 &plusmn; 1.0</td><td>67.2</td><td>67.2</td><td>66.0</td><td>66.8 &plusmn; 0.7</td><td>67.2</td><td>67.4</td><td>64.6</td><td>66.4 &plusmn; 1.6</td><td class="g">+18.7</td></tr><tr><td>SAGE</td><td>42.5</td><td>44.1</td><td>44.3</td><td>43.6 &plusmn; 1.0</td><td>42.7</td><td>42.5</td><td>43.4</td><td>42.9 &plusmn; 0.5</td><td>42.4</td><td>42.7</td><td>43.6</td><td>42.9 &plusmn; 0.6</td><td class="g">+17.4</td></tr></tbody></table></div><p class="note">s17, the main checkpoint; s18 and s19, retrained from the same SFT checkpoint. Mean &plusmn; sample s.d., <i>n</i> = 3 seeds. &Delta;RAG, mean over seeds minus the mean of three one-shot RAG runs in the loop. Paper Table&nbsp;S2.</p></details>
+    <details class="tbl"><summary><b>Extended Data Table&nbsp;5 | MultiModalQA accuracy (%)</b></summary><div class="scroll"><table><thead><tr><th></th><th colspan="3">8B</th><th colspan="3">4B</th></tr><tr><th>System</th><th>Loop</th><th>Pi</th><th>OC</th><th>Loop</th><th>Pi</th><th>OC</th></tr></thead><tbody><tr><td>Closed-book</td><td>11.1</td><td>12.7</td><td>11.8</td><td>9.8</td><td>12.4</td><td>12.7</td></tr><tr><td>One-shot RAG</td><td>16.0</td><td>14.7</td><td>13.7</td><td>9.5</td><td>14.4</td><td>13.1</td></tr><tr><td>RAG-SFT</td><td>15.0</td><td>14.1</td><td>13.7</td><td>16.3</td><td>12.7</td><td>14.4</td></tr><tr><td>Agent, zero-shot</td><td>14.7</td><td>15.4</td><td><b>16.7</b></td><td>14.1</td><td>16.3</td><td>13.7</td></tr><tr><td>Agent + SFT</td><td>14.4</td><td>18.0</td><td>14.4</td><td>17.6</td><td><b>18.6</b></td><td>15.4</td></tr><tr class="ours"><td>ViBES (own box)</td><td><u>19.9</u></td><td><u>19.6</u></td><td>14.7</td><td>17.6</td><td><u>17.3</u></td><td><b>16.7</b></td></tr><tr class="ours"><td>ViBES-Lens, one box</td><td><b>20.9</b></td><td><b>20.3</b></td><td>15.0</td><td><b>19.6</b></td><td>16.3</td><td><u>16.3</u></td></tr><tr class="ours"><td>ViBES-Lens, mask</td><td>19.0</td><td>19.3</td><td>14.7</td><td><u>19.3</u></td><td>17.0</td><td><b>16.7</b></td></tr><tr class="ours"><td>ViBES-Lens, <i>N</i> boxes</td><td><b>20.9</b></td><td>19.0</td><td><u>16.0</u></td><td><u>19.3</u></td><td>17.0</td><td><b>16.7</b></td></tr></tbody></table></div><p class="note">Official exact match, one run per cell. Bold, best; underline, second best. Loop cells of the mask and <i>N</i> boxes at 8B come from a job that also reran the own box (19.6). Paper Table&nbsp;S6.</p></details>
+    <details class="tbl"><summary><b>Extended Data Table&nbsp;6 | Cross-dataset transfer accuracy (%), own box / <i>N</i> boxes</b></summary><div class="scroll"><table><thead><tr><th></th><th colspan="4">8B</th><th colspan="4">4B</th></tr><tr><th>Trained on</th><th>WebQA</th><th>MultiModalQA</th><th>SAGE</th><th>MC-Search</th><th>WebQA</th><th>MultiModalQA</th><th>SAGE</th><th>MC-Search</th></tr></thead><tbody><tr><td>WebQA</td><td class="d">66.4/66.8</td><td>19.0/18.3</td><td>32.4/31.7</td><td>41.8/40.8</td><td class="d">65.0/65.4</td><td>18.3/18.3</td><td>30.2/30.9</td><td>37.6/35.5</td></tr><tr><td>MultiModalQA</td><td>64.4/63.4</td><td class="d">19.6/20.9</td><td>32.6/31.4</td><td>42.0/40.9</td><td>60.0/60.6</td><td class="d">17.6/19.3</td><td>29.2/28.8</td><td>37.6/37.4</td></tr><tr><td>SAGE</td><td>64.2/61.6</td><td>14.4/14.4</td><td class="d">42.5/42.2</td><td>36.8/38.9</td><td>56.4/54.8</td><td>14.7/15.0</td><td class="d">36.9/39.1</td><td>31.9/32.5</td></tr><tr><td>MC-Search</td><td>59.3/56.7</td><td>14.1/13.4</td><td>35.5/35.0</td><td class="d">38.9/38.5</td><td>59.5/61.1</td><td>18.6/18.0</td><td>28.1/28.6</td><td class="d">41.8/41.8</td></tr></tbody></table></div><p class="note">Rows, training dataset; columns, test dataset. Grey, in-domain. One run per cell. Paper Table&nbsp;S7.</p></details>
+  </section>
 
-<!-- Results -->
-<section class="section is-tint" id="results">
-  <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">Table 2</span><h2 class="title is-3">Answer accuracy on three benchmarks</h2></div>
+  <section id="avail"><h2>Data and code availability</h2>
+    <p>The paper and its supplementary material are available at <a href="https://arxiv.org/abs/2611.39967">arXiv:2611.39967</a>. The values behind the charts on this page are in <a href="static/js/data.js">data.js</a> under a CC BY 4.0 licence. The code is not yet public.</p>
+  </section>
 
-    <div class="chart-card">
-      <h3 class="ch-title">Pick a benchmark and a setting</h3>
-      <div id="chart-acc"></div>
-    </div>
-
-    <div class="res-wrap" style="margin-top:1.2rem">
-      <div class="table-container">
-        <table id="res-table" class="table is-fullwidth is-narrow is-hoverable res">
-          <thead>
-            <tr><th></th><th colspan="4" class="mcs">MC-Search</th><th colspan="4" class="wq">WebQA</th><th colspan="4" class="sg">SAGE</th></tr>
-            <tr><th>System</th><th>8B</th><th>4B</th><th>Pi</th><th>OC</th><th>8B</th><th>4B</th><th>Pi</th><th>OC</th><th>8B</th><th>4B</th><th>Pi</th><th>OC</th></tr>
-          </thead>
-          <tbody>
-            <tr class="grp"><td colspan="13">In-house baselines</td></tr>
-            <tr><td>Closed-book</td><td>6.6</td><td>6.6</td><td>4.9</td><td class="e">1.1</td><td>42.9</td><td>40.0</td><td>35.6</td><td class="e">34.2</td><td>24.9</td><td>21.4</td><td>28.8</td><td>22.6</td></tr>
-            <tr><td>One-shot RAG</td><td>28.9</td><td>27.0</td><td>28.9</td><td class="e">27.8</td><td>55.7</td><td>58.3</td><td>55.8</td><td class="e">55.8</td><td>26.2</td><td>24.5</td><td>23.7</td><td>20.2</td></tr>
-            <tr><td>RAG-SFT</td><td>27.9</td><td>24.0</td><td>28.9</td><td class="e">28.9</td><td>63.5</td><td>61.4</td><td>62.8</td><td class="e">63.2</td><td>41.3</td><td>37.9</td><td>24.2</td><td>20.6</td></tr>
-            <tr><td>Agent, zero-shot</td><td>37.1</td><td><u>36.0</u></td><td>41.5</td><td class="e">39.9</td><td>64.3</td><td>59.8</td><td>63.0</td><td class="e">60.8</td><td>36.7</td><td>28.6</td><td>31.7</td><td>33.6</td></tr>
-            <tr><td>Agent + SFT</td><td>37.9</td><td>32.9</td><td><u>42.3</u></td><td class="e"><b>40.7</b></td><td>65.9</td><td>58.2</td><td>64.6</td><td class="e">62.4</td><td>33.1</td><td>31.2</td><td>28.1</td><td>30.0</td></tr>
-            <tr class="grp"><td colspan="13">External checkpoints</td></tr>
-            <tr><td>DeepEyes + cards</td><td>20.8</td><td>&ndash;</td><td>23.2</td><td class="e">21.3</td><td>28.3</td><td>&ndash;</td><td>54.0</td><td class="e">51.2</td><td>22.0</td><td>&ndash;</td><td>22.1</td><td>19.7</td></tr>
-            <tr><td>Qwen2.5-VL</td><td>23.8</td><td>&ndash;</td><td>22.4</td><td class="e">23.0</td><td>44.3</td><td>&ndash;</td><td>44.0</td><td class="e">42.2</td><td>19.9</td><td>&ndash;</td><td>19.0</td><td>18.2</td></tr>
-            <tr><td>Qwen2.5-VL-32B-AWQ (4-bit)</td><td>24.4*</td><td>&ndash;</td><td>17.4</td><td class="e">31.3</td><td>38.7*</td><td>&ndash;</td><td>28.8</td><td class="e">48.6</td><td>21.5*</td><td>&ndash;</td><td>21.8</td><td>21.1</td></tr>
-            <tr><td>DeepEyes weights</td><td>31.3</td><td>&ndash;</td><td>25.3</td><td class="e">22.2</td><td>53.1</td><td>&ndash;</td><td>51.4</td><td class="e">49.2</td><td>25.6</td><td>&ndash;</td><td>22.5</td><td>23.2</td></tr>
-            <tr><td>MMSearch-R1 weights</td><td>27.8</td><td>&ndash;</td><td>24.3</td><td class="e">25.6</td><td>52.2</td><td>&ndash;</td><td>44.4</td><td class="e">44.0</td><td>22.3</td><td>&ndash;</td><td>20.9</td><td>20.9</td></tr>
-            <tr><td>SenseNova-MARS weights</td><td><u>40.8</u></td><td>&ndash;</td><td>37.9</td><td class="e">36.5</td><td><b>69.4</b></td><td>&ndash;</td><td><u>67.7</u></td><td class="e">65.5</td><td>35.0</td><td>&ndash;</td><td>31.7</td><td>30.5</td></tr>
-            <tr class="grp"><td colspan="13">Ours</td></tr>
-            <tr class="ours"><td>ViBES (ours)</td><td><b>42.7</b></td><td><b>38.6</b></td><td><b>43.1</b></td><td class="e"><u>40.1</u></td><td>66.4</td><td><u>65.0</u></td><td>67.2</td><td class="e"><u>67.2</u></td><td><u>42.5</u></td><td>36.9</td><td>42.7</td><td>42.4</td></tr>
-            <tr class="ours"><td>&nbsp;&nbsp;+ Learned box (ours)</td><td><b>42.7</b></td><td><b>38.6</b></td><td><b>43.1</b></td><td class="e"><u>40.1</u></td><td>66.0</td><td>64.4</td><td>66.4</td><td class="e">65.8</td><td><b>43.1</b></td><td><u>38.4</u></td><td><u>43.4</u></td><td><u>42.5</u></td></tr>
-            <tr class="ours"><td>&nbsp;&nbsp;ViBES-Lens (ours)</td><td><b>42.7</b></td><td><b>38.6</b></td><td><b>43.1</b></td><td class="e"><u>40.1</u></td><td><u>66.8</u></td><td><b>65.4</b></td><td><b>68.4</b></td><td class="e"><b>67.4</b></td><td>42.2</td><td><b>39.1</b></td><td><b>43.6</b></td><td><b>42.9</b></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="table-legend">End-to-end answer accuracy (%). Click a column head to sort by it, and the System head to restore the paper order. The 8B and 4B columns use our execution loop; Pi and OC run the 8B weights in the pi and OpenCode harnesses. Each cell reports one run. <b>Bold</b> is the best value in a column and <u>underline</u> the second best. *32B model shown in the 8B column. The MC-Search agents in this table never crop, so the two rows below ViBES repeat its MC-Search cells. Every system, including the external ones, reads the same index, and no system uses web search.</p>
-    </div>
-    <div class="takeaway"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>ViBES is 13.6 accuracy points above one-shot RAG on matched questions. The zero-shot agent already recovers about half of this gain, and reinforcement learning adds the rest.</span></div>
-  </div>
-</section>
-
-<!-- Evidence -->
-<section class="section" id="evidence">
-  <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">Why it works</span><h2 class="title is-3">Accuracy follows the evidence found</h2></div>
-    <div class="chart-grid three">
-      <div class="chart-card"><h3 class="ch-title">Gold evidence retrieved</h3><p class="ch-sub">Each band is a group of questions. Blue bands moved up.</p><div id="chart-flow"></div></div>
-      <div class="chart-card"><h3 class="ch-title">Accuracy at each level</h3><p class="ch-sub">ViBES accuracy by how much gold evidence it found.</p><div id="chart-evacc"></div></div>
-      <div class="chart-card"><h3 class="ch-title">Evidence or answerer?</h3><p class="ch-sub">A replay on SAGE that changes one part at a time.</p><div id="chart-replay"></div></div>
-    </div>
-    <p class="table-legend" style="max-width:1000px;margin:.8rem auto 0">8B, test. The flow pools the three test sets over 1,767 paired questions: about three in ten questions move to a higher level and almost none move lower. Hover or tap any band, point or bar for its value.</p>
-    <div class="takeaway"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>On MC-Search and SAGE, accuracy rises from at most one in five questions with no gold record to about three in four with all of them.</span></div>
-  </div>
-</section>
-
-<!-- Lens -->
-<section class="section is-tint" id="lens">
-  <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">Where to look</span><h2 class="title is-3">Learned regions and ViBES-Lens</h2></div>
-    <div class="contrib">
-      <div class="cc"><span class="id">Accuracy</span><h3>Close to the agent's own box</h3><p>With the agent fixed, the learned one box is level with the agent's own box. ViBES-Lens, which selects <i>N</i> boxes, is 0.7 points above it at 8B and 0.5 points at 4B, and has the best accuracy in 13 of 18 columns. No learned selector gives a clear and consistent gain.</p></div>
-      <div class="cc"><span class="id">Confidence</span><h3>Easier to tell right from wrong</h3><p>The learned one box raises the AUROC of correctness prediction in all six dataset and size pairs, by +0.061 on average (range +0.022 to +0.136). The learned mask gains +0.054 on average. ViBES-Lens gains in four of six pairs, with a mean of +0.009.</p></div>
-      <div class="cc"><span class="id">Reading</span><h3>Two things to measure</h3><p>Selectors with similar accuracy differ in how well their trajectories predict correctness. Changes in calibration are small and mixed. We therefore report both accuracy and correctness discrimination for each visual inspection method.</p></div>
-    </div>
-  </div>
-</section>
-
-<!-- Tools and cost -->
-<section class="section" id="cost">
-  <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">Behaviour</span><h2 class="title is-3">Tool use, cost and portability</h2></div>
-    <div class="chart-card">
-      <h3 class="ch-title">Accuracy against cost</h3>
-      <p class="ch-sub">8B systems in our loop under the same limit of 10 calls. Switch the cost axis between tool calls and prompt tokens.</p>
-      <div id="chart-cost"></div>
-    </div>
-    <div class="chart-grid two" style="margin-top:1rem">
-      <div class="chart-card"><h3 class="ch-title">Which tools each system calls</h3><p class="ch-sub">Mean calls per question at test time.</p><div id="chart-tools"></div></div>
-      <div class="chart-card"><h3 class="ch-title">Tool use during reinforcement learning</h3><p class="ch-sub">Calls per rollout of the 8B agent, 7-step moving mean.</p><div id="chart-train"></div></div>
-    </div>
-    <p class="table-legend" style="max-width:1000px;margin:.8rem auto 0">ViBES makes 5.8 to 8.4 calls per question, the most on every dataset, and reads 10 to 19 times as many prompt tokens as one-shot RAG. For the same weights in pi and OpenCode, choose those settings in the accuracy chart above: ViBES is above every in-house baseline in five of six cells, and 15.1 points above one-shot RAG on average.</p>
-    <div class="takeaway"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>After three tool calls ViBES has retrieved more gold records than the zero-shot agent retrieves after ten (WebQA 64.4% against 61.7%, SAGE 54.3% against 48.6%).</span></div>
-  </div>
-</section>
-
-<!-- Limitations -->
-<section class="section is-tint" id="limits">
-  <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">Read this too</span><h2 class="title is-3">Limitations</h2></div>
-    <div class="limits">
-      <div class="limit"><b>Exploratory results</b>A preregistered training gate failed, and each configuration has one training run, so all trained-agent results are exploratory.</div>
-      <div class="limit"><b>Fixed collections only</b>We test indexed image&ndash;text collections. Live web search and video are not tested.</div>
-      <div class="limit"><b>High cost</b>The agent reads 10 to 19 times the prompt tokens of one-shot RAG, and keeps calling tools after the evidence is complete.</div>
-      <div class="limit"><b>A strong external model</b>With the loop fixed, ViBES and SenseNova-MARS-8B are not distinguishable on MC-Search and WebQA.</div>
-      <div class="limit"><b>Crop gains are small</b>Learned selectors do not reliably beat the agent's own boxes on accuracy.</div>
-      <div class="limit"><b>AUROC is not calibration</b>The AUROC gains describe our probing setup. They do not isolate a causal effect of region selection.</div>
-    </div>
-  </div>
-</section>
-
-<!-- BibTeX -->
-<section class="section" id="BibTeX">
-  <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">Cite</span><h2 class="title is-3">BibTeX</h2></div>
-    <p class="bib-status">The manuscript is under review. It is not yet accepted or published.</p>
-    <div class="bib-wrap">
-      <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(document.getElementById('bibtex').innerText);this.textContent='Copied';"><i class="far fa-copy"></i> Copy</button>
-      <pre><code id="bibtex">@misc{ganguly2026vibes,
+  <section id="cite"><h2>Cite this paper</h2>
+    <p>Ganguly, S., Roy, T., Jiang, Z., Krishnamurthy, A. &amp; Sarkar, S. ViBES: Learning Budgeted Multimodal Evidence Selection for Agentic Reasoning. Preprint at <a href="https://arxiv.org/abs/2611.39967">https://arxiv.org/abs/2611.39967</a> (2026).</p>
+    <div class="bib"><button class="lk" type="button" onclick="navigator.clipboard.writeText(document.getElementById('bibtex').innerText);this.textContent='Copied'">Copy BibTeX</button><pre><code id="bibtex">@misc{ganguly2026vibes,
   title  = {ViBES: Learning Budgeted Multimodal Evidence Selection for Agentic Reasoning},
   author = {Ganguly, Shreyan and Roy, Tirtho and Jiang, Zhanhong and Krishnamurthy, Adarsh and Sarkar, Soumik},
   year   = {2026},
@@ -288,33 +140,18 @@
   archivePrefix = {arXiv},
   primaryClass  = {cs.MA},
   url    = {https://arxiv.org/abs/2611.39967}
-}</code></pre>
-    </div>
-  </div>
-</section>
+}</code></pre></div>
+  </section>
 
-<!-- Team -->
-<section class="section is-tint" id="team">
-  <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">People</span><h2 class="title is-3">Team</h2></div>
-    <div class="team">
-      <div class="member"><a href="https://www.linkedin.com/in/shreyan-ganguly-467882191/" target="_blank" rel="noopener"><div class="ph"><img src="static/images/team/Shreyan.jpg" alt="Shreyan Ganguly"></div><div class="nm">Shreyan Ganguly</div></a><div class="af">Iowa State University</div></div>
-      <div class="member"><a href="https://www.linkedin.com/in/tirtho-roy-apon/" target="_blank" rel="noopener"><div class="ph"><img src="static/images/team/Tirtho.jpg" alt="Tirtho Roy"></div><div class="nm">Tirtho Roy</div></a><div class="af">Iowa State University</div></div>
-      <div class="member"><a href="https://trac-ai.iastate.edu/profiles/zhanhong-jiang/" target="_blank" rel="noopener"><div class="ph"><img src="static/images/team/Zhanhong.jpg" alt="Zhanhong Jiang"></div><div class="nm">Zhanhong Jiang</div></a><div class="af">Iowa State University</div></div>
-      <div class="member"><a href="https://www.engineering.iastate.edu/people/profile/adarsh/" target="_blank" rel="noopener"><div class="ph"><img src="static/images/team/Adarsh.jpg" alt="Adarsh Krishnamurthy"></div><div class="nm">Adarsh Krishnamurthy</div></a><div class="af">Iowa State University</div></div>
-      <div class="member"><a href="https://www.engineering.iastate.edu/people/profile/soumiks/" target="_blank" rel="noopener"><div class="ph"><img src="static/images/team/Soumik.jpg" alt="Soumik Sarkar"></div><div class="nm">Soumik Sarkar</div></a><div class="af">Iowa State University</div></div>
-    </div>
-  </div>
-</section>
-
-<footer class="footer">
-  <div class="container">
-    <div class="content has-text-centered">
-      <p>This page was built using the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank" rel="noopener">Academic Project Page Template</a>, which was adopted from the <a href="https://nerfies.github.io" target="_blank" rel="noopener">Nerfies</a> project page. This website is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/" target="_blank">Creative Commons Attribution-ShareAlike 4.0 International License</a>. The page code is under the MIT License and the numeric results under CC BY 4.0. Photographs inside the figures come from the SAGE and WebQA benchmarks and keep the licenses of their sources. Details: <a href="https://github.com/ViBES-Lens/ViBES-Lens.github.io/blob/main/LICENSE.md" target="_blank" rel="noopener">LICENSE.md</a>.</p>
-    </div>
-  </div>
-</footer>
-
+  <section id="authors"><h2>Authors</h2>
+    <ul class="people"><li><img src="static/images/team/Shreyan.jpg" alt="" loading="lazy"><span><a href="https://www.linkedin.com/in/shreyan-ganguly-467882191/">Shreyan Ganguly</a><small>Iowa State University</small></span></li><li><img src="static/images/team/Tirtho.jpg" alt="" loading="lazy"><span><a href="https://www.linkedin.com/in/tirtho-roy-apon/">Tirtho Roy</a><small>Iowa State University</small></span></li><li><img src="static/images/team/Zhanhong.jpg" alt="" loading="lazy"><span><a href="https://trac-ai.iastate.edu/profiles/zhanhong-jiang/">Zhanhong Jiang</a><small>Iowa State University</small></span></li><li><img src="static/images/team/Adarsh.jpg" alt="" loading="lazy"><span><a href="https://www.engineering.iastate.edu/people/profile/adarsh/">Adarsh Krishnamurthy</a><small>Iowa State University</small></span></li><li><img src="static/images/team/Soumik.jpg" alt="" loading="lazy"><span><a href="https://www.engineering.iastate.edu/people/profile/soumiks/">Soumik Sarkar</a><small>Iowa State University</small></span></li></ul>
+  </section>
+</article>
+</main>
+<aside class="toc" aria-label="Sections"><p>Sections</p><ul>
+<li><a href="#abstract">Abstract</a></li><li><a href="#main-findings">Main</a></li><li><a href="#approach">The ViBES agent</a></li><li><a href="#accuracy">Accuracy</a></li><li><a href="#evidence">Evidence</a></li><li><a href="#lens">ViBES-Lens</a></li><li><a href="#cost">Tool use and cost</a></li><li><a href="#robust">Training seeds</a></li><li><a href="#limits">Limitations</a></li><li><a href="#methods">Methods</a></li><li><a href="#extended">Extended data</a></li><li><a href="#avail">Availability</a></li><li><a href="#cite">Cite this paper</a></li><li><a href="#authors">Authors</a></li></ul></aside>
+</div>
+<footer><p>The manuscript is a preprint and has not been accepted or published. Page built from the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template">Academic Project Page Template</a>, adopted from the <a href="https://nerfies.github.io">Nerfies</a> project page, and licensed under <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. The page code is under the MIT License and the numeric results under CC BY 4.0. Photographs in the figures come from the SAGE and WebQA benchmarks and keep the licences of their sources (<a href="https://github.com/ViBES-Lens/ViBES-Lens.github.io/blob/main/LICENSE.md">details</a>).</p></footer>
 <script src="static/js/data.js"></script>
 <script src="static/js/charts.js"></script>
 </body>
