@@ -428,3 +428,12 @@ svg.ch .tick.strong { font-weight: 700; fill: var(--navy); }
 .member a { color: var(--ink); }
 .member a:hover .nm, .author-block a:hover { color: var(--blue); }
 .author-block a { color: inherit; }
+
+/* ================= bars in the style of the bioMoR figures ================= */
+svg.ch .spine { stroke: #909090; stroke-width: 1.2; }
+svg.ch .bgrid { stroke: #d3d3d3; stroke-width: 1; stroke-dasharray: 4 3; }
+svg.ch.bio text { font-family: 'DejaVu Sans', Verdana, 'Noto Sans', sans-serif; fill: #222; }
+svg.ch .btick { font-size: 11px; } svg.ch .blab { font-size: 12px; } svg.ch .bval { font-size: 11px; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+svg.ch.bio .b { font-weight: 700; }
+.rk .b.sg { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.85) 0 1px, transparent 1px 7px), repeating-linear-gradient(-45deg, rgba(255,255,255,.85) 0 1px, transparent 1px 7px); }
+.rk .b.sg, .rk .b.sg:first-child { border-radius: 0; } .rk .b.sg i { color: #222; background: rgba(255,255,255,.75); padding: 0 3px; line-height: 1.2; }

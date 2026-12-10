@@ -9,7 +9,7 @@
     'MMSearch-R1 weights': '#12b3a0', 'SenseNova-MARS weights': '#aa3377',
     'ViBES': '#0077bb', 'ViBES-Lens': '#0b3d91'
   };
-  var ACT = { R: ['Retrieve', '#12b3a0'], I: ['Inspect', '#f4a81d'], C: ['Crop', '#e83e8c'] };
+  var ACT = { R: ['Retrieve', '#A5D8CE'], I: ['Inspect', '#F9D58B'], C: ['Crop', '#F2B5D1'] };
   var DSCOL = { 'MC-Search': '#aa3377', 'WebQA': '#009988', 'SAGE': '#ee9911' };
   var ours = function (n) { return n.indexOf('ViBES') === 0; };
 
@@ -77,43 +77,74 @@
     if (yl) svg.appendChild(s('text', { x: 12, y: (y0 + y1) / 2, 'text-anchor': 'middle', class: 'lab', transform: 'rotate(-90 12 ' + (y0 + y1) / 2 + ')' }, yl));
   }
 
+  /* ---------- bars in the style of the bioMoR figures ---------- */
+  var hid = 0;
+  function hatch(svg, col) {   /* pastel fill with white cross-hatching */
+    var id = 'hx' + (hid++), d = s('defs', {}), p = s('pattern', { id: id, width: 13, height: 13, patternUnits: 'userSpaceOnUse' });
+    p.appendChild(s('rect', { width: 13, height: 13, fill: col })); p.appendChild(s('path', { d: 'M0 0L13 13M13 0L0 13', stroke: '#fff', 'stroke-width': .9 }));
+    d.appendChild(p); svg.appendChild(d); return 'url(#' + id + ')';
+  }
+  function frame(svg, x0, x1, y0, y1, yt, yl) {
+    yt.forEach(function (t) {
+      svg.appendChild(s('line', { x1: x0, x2: x1, y1: t[0], y2: t[0], class: 'bgrid' }));
+      svg.appendChild(s('line', { x1: x0 - 4, x2: x0, y1: t[0], y2: t[0], class: 'spine' }));
+      svg.appendChild(s('text', { x: x0 - 8, y: t[0] + 4, 'text-anchor': 'end', class: 'btick' }, t[1]));
+    });
+    if (yl) svg.appendChild(s('text', { x: 11, y: (y0 + y1) / 2, 'text-anchor': 'middle', class: 'blab', transform: 'rotate(-90 11 ' + (y0 + y1) / 2 + ')' }, yl));
+  }
+  function spines(svg, x0, x1, y0, y1) { svg.appendChild(s('path', { d: 'M' + x0 + ',' + y0 + 'V' + y1 + 'H' + x1, class: 'spine', fill: 'none' })); }
+  /* groups: [label, values, delta?]; o: {lo, hi, ticks, tf, fmt, unit, yl, H} */
+  function groupBars(id, groups, series, cols, o) {
+    var el = $(id); if (!el) return;
+    responsive(el, function (W) {
+      el.innerHTML = ''; var H = o.H || 260, svg = s('svg', { width: W, height: H, class: 'ch bio' }); el.appendChild(svg);
+      var x0 = 52, x1 = W - 6, y0 = 10, y1 = H - 28, gw = (x1 - x0) / groups.length, bw = Math.min(38, gw * .78 / series.length), Y = function (v) { return y1 - (v - o.lo) / (o.hi - o.lo) * (y1 - y0); };
+      var fl = cols.map(function (c) { return hatch(svg, c); });
+      frame(svg, x0, x1, y0, y1, o.ticks.map(function (t) { return [Y(t), o.tf(t)]; }), o.yl);
+      groups.forEach(function (g, gi) {
+        var cx = x0 + (gi + .5) * gw, st = cx - bw * series.length / 2;
+        g[1].forEach(function (v, si) {
+          var r = s('rect', { x: st + si * bw, y: Y(v), width: bw, height: y1 - Y(v), fill: fl[si], stroke: '#fff', 'stroke-width': 1.2, class: 'wbar' }), tx = st + (si + .5) * bw + 4;
+          bindTip(r, function () { return '<b>' + series[si] + '</b>, ' + g[0] + '<br>' + o.unit + ' <b>' + o.fmt(v) + '</b>'; }); svg.appendChild(r);
+          svg.appendChild(s('text', { x: tx, y: Y(v) - 5, transform: 'rotate(-90 ' + tx + ' ' + (Y(v) - 5) + ')', class: 'bval' }, o.fmt(v) + (g[2] && si === series.length - 1 ? ' (' + g[2] + ')' : '')));
+        });
+        svg.appendChild(s('line', { x1: cx, x2: cx, y1: y1, y2: y1 + 4, class: 'spine' }));
+        svg.appendChild(s('text', { x: cx, y: y1 + 19, 'text-anchor': 'middle', class: 'blab' }, g[0]));
+      });
+      spines(svg, x0, x1, y0, y1);
+    });
+  }
+
   /* ---------- 1. accuracy explorer ---------- */
   (function () {
     var host = $('chart-acc'); if (!host) return;
     var ds = 'SAGE', set = '8B', SETS = ['8B', '4B', 'pi', 'OpenCode'];
     var ctl = h('div', { class: 'ctl' }); host.appendChild(ctl);
-    var cyc = seg(ctl, ['MC-Search', 'WebQA', 'SAGE'], ds, function (o) { ds = o; draw(); }, 'Benchmark');
+    var cyc = seg(ctl, ['MC-Search', 'WebQA', 'SAGE'], ds, function (o) { ds = o; redraw(); }, 'Benchmark');
     autocycle(host, cyc, 4200);
-    seg(ctl, SETS, set, function (o) { set = o; draw(); }, 'Model size or harness');
-    var list = h('div', { class: 'rank' }); host.appendChild(list);
+    seg(ctl, SETS, set, function (o) { set = o; redraw(); }, 'Model size or harness');
+    var box = h('div', {}); host.appendChild(box);
     var note = h('p', { class: 'chart-note' }); host.appendChild(note);
-    var rows = {};
-    VB.table.forEach(function (r) {
-      var row = h('div', { class: 'rk' + (ours(r.name) ? ' ours' : '') },
-        '<div class="nm">' + r.name + '</div><div class="tr"><div class="b" style="background:' + COL[r.name] + '"></div><span class="v"></span></div>');
-      rows[r.name] = row; list.appendChild(row);
-      bindTip(row, function () {
-        var i = SETS.indexOf(set), v = r.v[ds][i], base = VB.table[1].v[ds][i];
-        return '<b>' + r.name + '</b><br>' + ds + ', ' + (i < 2 ? set + ' in our loop' : '8B weights in ' + set) + '<br>Accuracy <b>' + f1(v) + '%</b>' +
-          (r.name === 'One-shot RAG' ? '' : '<br>' + sgn(v - base) + ' points against one-shot RAG');
+    function mix(t) { var a = [91, 139, 181], b = [181, 207, 230]; return 'rgb(' + a.map(function (v, k) { return Math.round(v + (b[k] - v) * t); }).join(',') + ')'; }
+    var redraw = responsive(box, function (W) {
+      box.innerHTML = '';
+      var i = SETS.indexOf(set), L = VB.table.filter(function (r) { return r.v[ds][i] != null; }).sort(function (a, b) { return b.v[ds][i] - a.v[ds][i]; });
+      var small = W < 560, H = small ? 345 : 360, svg = s('svg', { width: W, height: H, class: 'ch bio' }); box.appendChild(svg);
+      var hi = ds === 'WebQA' ? 80 : 50, x0 = small ? 48 : 88, x1 = W - 4, y0 = 22, y1 = H - (small ? 106 : 92), Y = function (v) { return y1 - v / hi * (y1 - y0); }, gw = (x1 - x0) / L.length, bw = Math.min(46, gw * .7), yt = [];
+      for (var t = 0; t <= hi; t += (hi > 50 ? 20 : 10)) yt.push([Y(t), t]);
+      frame(svg, x0, x1, y0, y1, yt, 'Accuracy (%)');
+      L.forEach(function (r, k) {
+        var v = r.v[ds][i], cx = x0 + (k + .5) * gw, o = ours(r.name), b = s('rect', { x: cx - bw / 2, y: Y(v), width: bw, height: y1 - Y(v), fill: o ? '#3f73a3' : mix(L.length > 1 ? k / (L.length - 1) : 0), class: 'wbar' });
+        bindTip(b, function () { var base = VB.table[1].v[ds][i]; return '<b>' + r.name + '</b><br>' + ds + ', ' + (i < 2 ? set + ' in our loop' : '8B weights in ' + set) + '<br>Accuracy <b>' + f1(v) + '%</b>' + (r.name === 'One-shot RAG' ? '' : '<br>' + sgn(v - base) + ' points against one-shot RAG'); });
+        svg.appendChild(b);
+        svg.appendChild(s('text', { x: cx, y: Y(v) - 6, 'text-anchor': 'middle', class: 'bval' + (o ? ' b' : ''), style: small ? 'font-size:9.5px' : '' }, f1(v)));
+        var n = r.name.replace(' weights', '').replace('Qwen2.5-VL-32B-AWQ', 'Qwen2.5-32B-AWQ') + (o ? ' (ours)' : ''), tx = cx + 5, ty = y1 + 15;
+        svg.appendChild(s('text', { x: tx, y: ty, 'text-anchor': 'end', transform: 'rotate(' + (small ? -50 : -33) + ' ' + tx + ' ' + ty + ')', class: 'btick' + (o ? ' b' : ''), style: small ? 'font-size:10px' : '' }, n));
       });
-      row.addEventListener('pointerenter', function () { list.classList.add('dim'); row.classList.add('hot'); });
-      row.addEventListener('pointerleave', function () { list.classList.remove('dim'); row.classList.remove('hot'); });
-    });
-    function draw() {
-      var i = SETS.indexOf(set), live = VB.table.filter(function (r) { return r.v[ds][i] != null; });
-      live.sort(function (a, b) { return b.v[ds][i] - a.v[ds][i]; });
-      var max = Math.max.apply(null, live.map(function (r) { return r.v[ds][i]; })) * 1.12;
-      VB.table.forEach(function (r) { rows[r.name].style.display = r.v[ds][i] == null ? 'none' : ''; });
-      live.forEach(function (r, k) {
-        var row = rows[r.name]; row.style.order = k;
-        row.querySelector('.b').style.width = (r.v[ds][i] / max * 100) + '%';
-        row.querySelector('.v').textContent = f1(r.v[ds][i]);
-      });
+      spines(svg, x0, x1, y0, y1);
       note.textContent = (i < 2 ? set + ' models in our execution loop.' : 'The 8B weights in the ' + set + ' harness, without retraining.') +
-        (i === 1 ? ' External checkpoints have no 4B version.' : '') + (ds === 'MC-Search' ? ' The MC-Search agents never crop, so the two ViBES rows are the same run.' : '') + ' One run per bar.';
-    }
-    draw();
+        (i === 1 ? ' External checkpoints have no 4B version.' : '') + (ds === 'MC-Search' ? ' The MC-Search agents never crop, so the two ViBES bars are the same run.' : '') + ' One run per bar.';
+    });
   })();
 
   /* ---------- 2b. accuracy by evidence level ---------- */
@@ -148,24 +179,9 @@
     });
   })();
 
-  /* ---------- 2c. replay waterfall ---------- */
-  (function () {
-    var host = $('chart-replay'); if (!host) return;
-    var B = [['SFT agent', 30, 36.9, '#ee7733', 'Answerer and observations from the SFT agent: <b>36.9%</b> SAGE accuracy.', '36.9'],
-             ['+ RL evidence', 36.9, 44.4, '#0077bb', 'Same SFT answerer, observations collected by the RL agent: <b>+7.5</b> points.', '+7.5'],
-             ['+ RL answerer', 44.4, 46.7, '#aa3377', 'Then the RL answerer as well: <b>+2.2</b> points.', '+2.2']];
-    responsive(host, function (W) {
-      host.innerHTML = ''; var H = 300, svg = s('svg', { width: W, height: H, class: 'ch' }); host.appendChild(svg);
-      var x0 = 46, x1 = W - 10, y0 = 16, y1 = H - 44, bw = Math.min(70, (x1 - x0) / 4.2), X = function (i) { return x0 + (i + .5) * (x1 - x0) / 3; }, Y = function (v) { return y1 - (v - 30) / 20 * (y1 - y0); };
-      axis(svg, x0, x1, y0, y1, B.map(function (b, i) { return [X(i), b[0]]; }), [30, 35, 40, 45, 50].map(function (v) { return [Y(v), v]; }), null, 'SAGE accuracy (%)');
-      B.forEach(function (b, i) {
-        if (i) svg.appendChild(s('line', { x1: X(i - 1) + bw / 2, x2: X(i) - bw / 2, y1: Y(b[1]), y2: Y(b[1]), class: 'grid' }));
-        var r = s('rect', { x: X(i) - bw / 2, y: Y(b[2]), width: bw, height: Y(b[1]) - Y(b[2]), rx: 5, fill: b[3], class: 'wbar' });
-        bindTip(r, function () { return b[4]; }); svg.appendChild(r);
-        var t = s('text', { x: X(i), y: Y(b[2]) - 7, 'text-anchor': 'middle', class: 'lab b' }, b[5]); t.style.fill = b[3]; svg.appendChild(t);
-      });
-    });
-  })();
+  /* ---------- 2c. replay ---------- */
+  groupBars('chart-replay', [['SFT evidence', [36.9, 37.6]], ['RL evidence', [44.4, 46.7]]], ['SFT answerer', 'RL answerer'], ['#A9D3EB', '#F6A17E'],
+    { lo: 0, hi: 60, ticks: [0, 10, 20, 30, 40, 50], tf: String, fmt: f1, unit: 'SAGE accuracy', yl: 'SAGE accuracy (%)', H: 276 });
 
   /* ---------- 3a. tool calls by type ---------- */
   (function () {
@@ -180,7 +196,7 @@
         var tot = r.R + r.I + r.C, row = h('div', { class: 'rk' + (ours(r.name) ? ' ours' : '') }, '<div class="nm">' + r.name.replace(' weights', '') + '</div><div class="tr"></div>');
         var tr = row.querySelector('.tr');
         ['R', 'I', 'C'].forEach(function (k) {
-          var b = h('div', { class: 'b sg', style: 'background:' + ACT[k][1] + ';width:0' }, r[k] >= .85 ? '<i>' + f1(r[k]) + '</i>' : '');
+          var b = h('div', { class: 'b sg', style: 'background-color:' + ACT[k][1] + ';width:0' }, r[k] >= .85 ? '<i>' + f1(r[k]) + '</i>' : '');
           bindTip(b, function () { return '<b>' + r.name + '</b>, ' + ds + '<br>' + ACT[k][0] + ': <b>' + r[k].toFixed(2) + '</b> calls per question<br>All tools: ' + tot.toFixed(2) + ' of 10'; });
           tr.appendChild(b); setTimeout(function () { b.style.width = (r[k] / 10 * 100) + '%'; }, 30);
         });
@@ -343,25 +359,10 @@
     autoplay(host, function () { if (!timer) $('f1-play').click(); }, stop);
 
     /* the two plots of Figure 1 */
-    function bars(id, groups, series, cols2, lo, hi, ticks, tf, fmt, unit, delta) {
-      var el = $(id); if (!el) return;
-      responsive(el, function (W) {
-        el.innerHTML = ''; var H = 230, svg = s('svg', { width: W, height: H, class: 'ch' }); el.appendChild(svg);
-        var x0 = 40, x1 = W - 8, y0 = 24, y1 = H - 28, gw = (x1 - x0) / groups.length, bw = Math.min(34, gw * .8 / series.length), Y = function (v) { return y1 - (v - lo) / (hi - lo) * (y1 - y0); };
-        axis(svg, x0, x1, y0, y1, groups.map(function (g, i) { return [x0 + (i + .5) * gw, g[0]]; }), ticks.map(function (t) { return [Y(t), tf(t)]; }));
-        groups.forEach(function (g, gi) {
-          var cx = x0 + (gi + .5) * gw, st = cx - bw * series.length / 2;
-          g[1].forEach(function (v, si) {
-            var r = s('rect', { x: st + si * bw + 1.5, y: Y(v), width: bw - 3, height: y1 - Y(v), rx: 4, fill: cols2[si], class: 'wbar' });
-            bindTip(r, function () { return '<b>' + series[si] + '</b>, ' + g[0] + '<br>' + unit + ' <b>' + fmt(v) + '</b>'; }); svg.appendChild(r);
-            svg.appendChild(s('text', { x: st + (si + .5) * bw, y: Y(v) - 5, 'text-anchor': 'middle', class: 'tick' + (si === series.length - 1 ? ' strong' : '') }, fmt(v)));
-          });
-          if (delta) { var t = s('text', { x: cx, y: Y(Math.max.apply(null, g[1])) - 19, 'text-anchor': 'middle', class: 'lab b' }, '+' + (g[1][1] - g[1][0]).toFixed(3).replace(/0$/, '')); t.style.fill = cols2[1]; svg.appendChild(t); }
-        });
-      });
-    }
-    bars('f1-acc', [['MC-Search', [37.1, 37.9, 42.7]], ['WebQA', [59.0, 61.2, 66.4]], ['SAGE', [36.7, 33.1, 42.5]]], ['Zero-shot agent', 'Agent + SFT', 'ViBES'], ['#f4a81d', '#ee7733', '#0077bb'], 0, 75, [0, 20, 40, 60], String, function (v) { return v.toFixed(1); }, 'Test accuracy');
-    bars('f1-auroc', [['MC-Search', [.60, .63]], ['WebQA', [.56, .60]], ['SAGE', [.64, .70]]], ['ViBES', 'ViBES-Lens'], ['#33a1e8', '#0b3d91'], .5, .76, [.5, .6, .7], function (v) { return v.toFixed(1); }, function (v) { return v.toFixed(2); }, 'AUROC');
+    groupBars('f1-acc', [['MC-Search', [37.1, 37.9, 42.7]], ['WebQA', [59.0, 61.2, 66.4]], ['SAGE', [36.7, 33.1, 42.5]]], ['Zero-shot agent', 'Agent + SFT', 'ViBES'], ['#D9D9D9', '#A9D3EB', '#F6A17E'],
+      { lo: 0, hi: 82, ticks: [0, 20, 40, 60, 80], tf: String, fmt: f1, unit: 'Test accuracy', yl: 'Accuracy (%)' });
+    groupBars('f1-auroc', [['MC-Search', [.60, .63], '+0.029'], ['WebQA', [.56, .60], '+0.036'], ['SAGE', [.64, .70], '+0.069']], ['ViBES', 'ViBES-Lens'], ['#F6A17E', '#BFDFA6'],
+      { lo: .5, hi: .84, ticks: [.5, .6, .7, .8], tf: function (v) { return v.toFixed(1); }, fmt: function (v) { return v.toFixed(2); }, unit: 'AUROC', yl: 'AUROC' });
   })();
 
   /* ---------- Figure 2, interactive: overview ---------- */
