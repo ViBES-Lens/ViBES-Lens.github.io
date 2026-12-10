@@ -4,11 +4,13 @@
   'use strict';
   var VB = window.VB, NS = 'http://www.w3.org/2000/svg';
   var COL = {
-    'One-shot RAG': '#CC6677', 'RAG-SFT': '#BBCC33', 'Agent, zero-shot': '#EEDD88', 'Agent + SFT': '#EE8866', 'DeepEyes weights': '#D4A373',
-    'MMSearch-R1 weights': '#44BB99', 'SenseNova-MARS weights': '#9F86C0', 'ViBES': '#3F78B4'
+    'Closed-book': '#9aa5b1', 'One-shot RAG': '#cc3311', 'RAG-SFT': '#b3a100', 'Agent, zero-shot': '#f4a81d', 'Agent + SFT': '#ee7733',
+    'DeepEyes + cards': '#b08968', 'Qwen2.5-VL': '#7d8794', 'Qwen2.5-VL-32B-AWQ': '#5f6b7a', 'DeepEyes weights': '#a0703c',
+    'MMSearch-R1 weights': '#12b3a0', 'SenseNova-MARS weights': '#aa3377',
+    'ViBES': '#0077bb', 'ViBES-Lens': '#0b3d91'
   };
-  var ACT = { R: ['Retrieve', '#6CC0A8'], I: ['Inspect', '#DDCC77'], C: ['Crop', '#CC8FC2'] };
-  var DSCOL = { 'MC-Search': '#882255', 'WebQA': '#117733', 'SAGE': '#B8730A' };
+  var ACT = { R: ['Retrieve', '#12b3a0'], I: ['Inspect', '#f4a81d'], C: ['Crop', '#e83e8c'] };
+  var DSCOL = { 'MC-Search': '#aa3377', 'WebQA': '#009988', 'SAGE': '#ee9911' };
   var ours = function (n) { return n.indexOf('ViBES') === 0; };
 
   /* ---------- helpers ---------- */
@@ -46,8 +48,24 @@
     run(); if ('ResizeObserver' in window) new ResizeObserver(run).observe(host); else window.addEventListener('resize', run);
     return function () { last = 0; run(); };
   }
-  function autoplay() {}
-  function autocycle() {}
+  /* autoplay: runs while the visual is on screen; hovering pauses it, a click or key press hands control to the reader */
+  var STILL = window.__still || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function autoplay(host, start, stop) {
+    if (STILL || !('IntersectionObserver' in window)) return;
+    var ok = true, vis = false, over = false;
+    function sync() { if (!ok) return; if (vis && !over) start(); else stop(); }
+    new IntersectionObserver(function (es) { vis = es[0].isIntersecting; sync(); }, { threshold: .1 }).observe(host);
+    host.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse') { over = true; sync(); } });
+    host.addEventListener('pointerleave', function () { over = false; sync(); });
+    host.addEventListener('pointerdown', function (ev) { if (ev.isTrusted) ok = false; }, true);
+    host.addEventListener('keydown', function (ev) { if (ev.isTrusted) ok = false; }, true);
+  }
+  function autocycle(host, box, ms) {
+    var t = null;
+    autoplay(host, function () { if (!t) t = setInterval(function () {
+      var bs = box.querySelectorAll('button'), i = 0; bs.forEach(function (b, k) { if (b.classList.contains('on')) i = k; }); bs[(i + 1) % bs.length].click();
+    }, ms || 3800); }, function () { clearInterval(t); t = null; });
+  }
   function axis(svg, x0, x1, y0, y1, xt, yt, xl, yl) {
     yt.forEach(function (t) {
       svg.appendChild(s('line', { x1: x0, x2: x1, y1: t[0], y2: t[0], class: 'grid' }));
@@ -59,86 +77,44 @@
     if (yl) svg.appendChild(s('text', { x: 12, y: (y0 + y1) / 2, 'text-anchor': 'middle', class: 'lab', transform: 'rotate(-90 12 ' + (y0 + y1) / 2 + ')' }, yl));
   }
 
-  /* ---------- dot plots: rows by panels ---------- */
-  function dotplot(id, get) {
-    var host = $(id); if (!host) return function () {};
-    return responsive(host, function (W) {
-      host.innerHTML = ''; var S = get(W), np = S.panels.length, lab = S.lab || 150;
-      if (W < 480) lab = Math.min(lab, 128);
-      var stack = W < (S.min || 640), gap = 26, pw = stack ? W - lab - 24 : (W - lab - 24 - gap * (np - 1)) / np, rh = S.rh || 24, top = 26;
-      var ys = [], y = top; S.rows.forEach(function (r) { if (r.gap) y += 10; ys.push(y + rh / 2); y += rh; });
-      var ph = y + 26, H = (stack ? ph * np + (np - 1) * 8 : ph) + (S.xl ? 18 : 0), svg = s('svg', { width: W, height: H, class: 'ch' }); host.appendChild(svg);
-      S.panels.forEach(function (P, k) {
-        var x0 = lab + (stack ? 0 : k * (pw + gap)), oy = stack ? k * (ph + 8) : 0, X = function (v) { return x0 + (v - P.lo) / (P.hi - P.lo) * pw; }, y1 = oy + y;
-        if (P.t) svg.appendChild(s('text', { x: x0 + pw / 2, y: oy + 14, 'text-anchor': 'middle', class: 'lab b' }, P.t));
-        P.ticks.forEach(function (t) { svg.appendChild(s('line', { x1: X(t), x2: X(t), y1: oy + top, y2: y1, class: 'grid' })); svg.appendChild(s('text', { x: X(t), y: y1 + 17, 'text-anchor': 'middle', class: 'tick' }, P.tf ? P.tf(t) : String(t))); });
-        if (P.ref != null) svg.appendChild(s('line', { x1: X(P.ref), x2: X(P.ref), y1: oy + top, y2: y1, class: 'ref' }));
-        svg.appendChild(s('line', { x1: x0, x2: x0 + pw, y1: y1, y2: y1, class: 'ax' }));
-        S.rows.forEach(function (r, i) {
-          var cy = oy + ys[i];
-          if (!k || stack) svg.appendChild(s('text', { x: lab - 14, y: cy + 4.5, 'text-anchor': 'end', class: 'lab' + (r.b ? ' b' : '') }, r.n));
-          var D = r.v[k];
-          if (!D.length) svg.appendChild(s('text', { x: x0 + 4, y: cy + 4, class: 'tick' }, 'not available'));
-          if (r.link) svg.appendChild(s('line', { x1: X(D[0].v), x2: X(D[D.length - 1].v), y1: cy, y2: cy, stroke: '#999', 'stroke-width': 2 }));
-          D.forEach(function (d) {
-            var c = s('circle', { cx: X(d.v), cy: cy + (d.dy || 0), r: 5, fill: d.o ? '#fff' : d.c, stroke: d.c, 'stroke-width': 1.8, class: 'pt' });
-            bindTip(c, function () { return d.tip; }); svg.appendChild(c);
-            if (d.l) svg.appendChild(s('text', { x: X(d.v) + (d.left ? -10 : 10), y: cy + 4.5, 'text-anchor': d.left ? 'end' : 'start', class: 'tick' + (r.b ? ' strong' : '') }, d.l));
-          });
-        });
-      });
-      if (S.xl) svg.appendChild(s('text', { x: lab + (stack ? pw : pw * np + gap * (np - 1)) / 2, y: H - 3, 'text-anchor': 'middle', class: 'lab' }, S.xl));
-    });
-  }
-  var DS = ['MC-Search', 'WebQA', 'SAGE'], BL = '#3F78B4';
-  function sg(v, n) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(n); }
-
-  /* ---------- Fig. 3: accuracy ---------- */
+  /* ---------- 1. accuracy explorer ---------- */
   (function () {
     var host = $('chart-acc'); if (!host) return;
-    var set = '8B', SETS = ['8B', '4B', 'Pi', 'OC'], ctl = h('div', { class: 'ctl' }); host.appendChild(ctl);
-    seg(ctl, SETS, set, function (o) { set = o; redraw(); }, 'Model size or harness');
-    host.appendChild(h('div', { id: 'acc-plot' }));
-    var R = { 'MC-Search': [0, 50, [0, 20, 40]], 'WebQA': [20, 80, [20, 40, 60]], 'SAGE': [10, 50, [10, 30, 50]] };
-    var redraw = dotplot('acc-plot', function () {
-      var i = SETS.indexOf(set), last = null;
-      return { lab: 184, xl: 'Answer accuracy (%)', panels: DS.map(function (d) { return { t: d, lo: R[d][0], hi: R[d][1], ticks: R[d][2], ref: VB.table[1].v[d][i] }; }),
-        rows: VB.table.filter(function (r) { return r.v.SAGE[i] != null; }).map(function (r) {
-          var g = last && last !== r.group; last = r.group; var c = r.group === 'ours' ? BL : r.group === 'in' ? '#555' : '#999';
-          return { n: r.name.replace(' weights', '').replace('-AWQ (4-bit)', ''), b: r.group === 'ours', gap: g, v: DS.map(function (d) { var v = r.v[d][i]; return [{ v: v, c: c, l: f1(v), tip: '<b>' + r.name + '</b><br>' + d + ': <b>' + f1(v) + '%</b>' }]; }) };
-        }) };
+    var ds = 'SAGE', set = '8B', SETS = ['8B', '4B', 'pi', 'OpenCode'];
+    var ctl = h('div', { class: 'ctl' }); host.appendChild(ctl);
+    var cyc = seg(ctl, ['MC-Search', 'WebQA', 'SAGE'], ds, function (o) { ds = o; draw(); }, 'Benchmark');
+    autocycle(host, cyc, 4200);
+    seg(ctl, SETS, set, function (o) { set = o; draw(); }, 'Model size or harness');
+    var list = h('div', { class: 'rank' }); host.appendChild(list);
+    var note = h('p', { class: 'chart-note' }); host.appendChild(note);
+    var rows = {};
+    VB.table.forEach(function (r) {
+      var row = h('div', { class: 'rk' + (ours(r.name) ? ' ours' : '') },
+        '<div class="nm">' + r.name + '</div><div class="tr"><div class="b" style="background:' + COL[r.name] + '"></div><span class="v"></span></div>');
+      rows[r.name] = row; list.appendChild(row);
+      bindTip(row, function () {
+        var i = SETS.indexOf(set), v = r.v[ds][i], base = VB.table[1].v[ds][i];
+        return '<b>' + r.name + '</b><br>' + ds + ', ' + (i < 2 ? set + ' in our loop' : '8B weights in ' + set) + '<br>Accuracy <b>' + f1(v) + '%</b>' +
+          (r.name === 'One-shot RAG' ? '' : '<br>' + sgn(v - base) + ' points against one-shot RAG');
+      });
+      row.addEventListener('pointerenter', function () { list.classList.add('dim'); row.classList.add('hot'); });
+      row.addEventListener('pointerleave', function () { list.classList.remove('dim'); row.classList.remove('hot'); });
     });
+    function draw() {
+      var i = SETS.indexOf(set), live = VB.table.filter(function (r) { return r.v[ds][i] != null; });
+      live.sort(function (a, b) { return b.v[ds][i] - a.v[ds][i]; });
+      var max = Math.max.apply(null, live.map(function (r) { return r.v[ds][i]; })) * 1.12;
+      VB.table.forEach(function (r) { rows[r.name].style.display = r.v[ds][i] == null ? 'none' : ''; });
+      live.forEach(function (r, k) {
+        var row = rows[r.name]; row.style.order = k;
+        row.querySelector('.b').style.width = (r.v[ds][i] / max * 100) + '%';
+        row.querySelector('.v').textContent = f1(r.v[ds][i]);
+      });
+      note.textContent = (i < 2 ? set + ' models in our execution loop.' : 'The 8B weights in the ' + set + ' harness, without retraining.') +
+        (i === 1 ? ' External checkpoints have no 4B version.' : '') + (ds === 'MC-Search' ? ' The MC-Search agents never crop, so the two ViBES rows are the same run.' : '') + ' One run per bar.';
+    }
+    draw();
   })();
-
-  /* ---------- Fig. 4a: recall ---------- */
-  dotplot('chart-recall', function () {
-    var a = VB.recall[0], b = VB.recall.filter(function (r) { return r.name.indexOf('ViBES') === 0 && r.name.indexOf('Lens') < 0; })[0];
-    return { lab: 88, rh: 66, min: 0, panels: [{ lo: 20, hi: 75, ticks: [20, 40, 60] }], xl: 'Recall (%)', rows: DS.map(function (d) {
-      var p = a.v[d][0], q = b.v[d][0]; return { n: d, link: true, v: [[{ v: p, c: '#8A8A8A', l: '', tip: 'One-shot RAG, ' + d + ': <b>' + f1(p) + '%</b>' }, { v: q, c: BL, l: f1(q), tip: 'ViBES, ' + d + ': <b>' + f1(q) + '%</b>' }]] }; }) };
-  });
-  /* ---------- Fig. 4c: replay ---------- */
-  dotplot('chart-replay', function () {
-    var O = [['SFT observations', 36.9, 37.6], ['GRPO observations', 44.4, 46.7]];
-    return { lab: 126, rh: 90, min: 0, panels: [{ lo: 32, hi: 52, ticks: [35, 40, 45, 50] }], xl: 'SAGE accuracy (%)', rows: O.map(function (o) {
-      return { n: o[0], link: true, v: [[{ v: o[1], c: '#EE8866', l: f1(o[1]), left: true, tip: 'SFT answerer: <b>' + f1(o[1]) + '%</b>' }, { v: o[2], c: '#77AADD', l: f1(o[2]), tip: 'GRPO answerer: <b>' + f1(o[2]) + '%</b>' }]] }; }) };
-  });
-  /* ---------- Fig. 5: ViBES-Lens against the own box ---------- */
-  dotplot('chart-crop', function () {
-    var ks = Object.keys(VB.crop), E = ['our loop', 'pi', 'OpenCode'];
-    return { lab: 90, rh: 40, panels: DS.map(function (d) { return { t: d, lo: -3, hi: 3, ticks: [-2, 0, 2], ref: 0, tf: function (t) { return sg(t, 0); } }; }), rows: ks.slice(1).map(function (k) {
-      return { n: { 'one box': 'One box', 'mask': 'Mask' }[k] || 'N boxes', v: DS.map(function (d, j) { return [0, 1, 2, 3, 4, 5].map(function (m) { var dv = Math.round((VB.crop[k][j * 6 + m] - VB.crop[ks[0]][j * 6 + m]) * 10) / 10;
-        return { v: dv, c: BL, o: m > 2, dy: m > 2 ? 8 : -8, tip: '<b>' + d + ', ' + (m > 2 ? '4B' : '8B') + ', ' + E[m % 3] + '</b><br>' + sg(dv, 1) + ' points' }; }); }) }; }) };
-  });
-  dotplot('chart-auroc', function () {
-    return { lab: 90, rh: 40, panels: DS.map(function (d) { return { t: d, lo: -.04, hi: .16, ticks: [0, .05, .1, .15], ref: 0, tf: function (t) { return t ? '+' + t.toFixed(2) : '0'; } }; }), rows: Object.keys(VB.conf).map(function (k) {
-      return { n: { 'one box': 'One box', 'mask': 'Mask' }[k] || 'N boxes', v: DS.map(function (d) { return [0, 3].map(function (m) { var v = VB.conf[k][d][m]; return { v: v, c: BL, o: m > 0, dy: m ? 8 : -8, tip: '<b>' + d + ', ' + (m ? '4B' : '8B') + '</b><br>ΔAUROC ' + sg(v, 3) }; }); }) }; }) };
-  });
-  /* ---------- Fig. 7: seeds ---------- */
-  dotplot('chart-seeds', function () {
-    var R = { 'MC-Search': [36, 48, [36, 40, 44, 48]], 'WebQA': [60, 72, [60, 64, 68, 72]], 'SAGE': [36, 48, [36, 40, 44, 48]] };
-    return { lab: 90, rh: 34, xl: 'Answer accuracy (%)', panels: DS.map(function (d) { return { t: d, lo: R[d][0], hi: R[d][1], ticks: R[d][2] }; }), rows: ['Our loop', 'pi', 'OpenCode'].map(function (e, i) {
-      return { n: e, v: DS.map(function (d) { return [1, 2, 0].map(function (q) { var v = VB.seeds[d][i][q]; return { v: v, c: BL, o: q > 0, tip: 'Seed ' + (17 + q) + ': <b>' + f1(v) + '%</b>' }; }); }) }; }) };
-  });
 
   /* ---------- 2b. accuracy by evidence level ---------- */
   (function () {
@@ -148,7 +124,7 @@
     responsive(host, function (W) {
       host.innerHTML = ''; var H = 300, svg = s('svg', { width: W, height: H, class: 'ch' }); host.appendChild(svg);
       var x0 = 46, x1 = W - 74, y0 = 16, y1 = H - 44, X = function (i) { return x0 + 24 + i * (x1 - x0 - 48) / 2; }, Y = function (v) { return y1 - v / 100 * (y1 - y0); };
-      axis(svg, x0, x1, y0, y1, ['None', 'Some', 'All'].map(function (l, i) { return [X(i), l]; }), [0, 25, 50, 75, 100].map(function (v) { return [Y(v), v]; }), 'Gold records retrieved', 'ViBES accuracy (%)');
+      axis(svg, x0, x1, y0, y1, ['None', 'Some', 'All'].map(function (l, i) { return [X(i), l]; }), [0, 25, 50, 75, 100].map(function (v) { return [Y(v), v]; }), 'Gold evidence ViBES retrieved', 'ViBES accuracy (%)');
       var ends = [];
       Object.keys(VB.evid.acc).forEach(function (ds) {
         var pts = VB.evid.acc[ds], g = s('g', { class: 'ser' });
@@ -158,13 +134,12 @@
           bindTip(c, function () { return '<b>' + ds + '</b><br>' + p.lv + ' gold records retrieved<br>Accuracy <b>' + Math.round(p.acc) + '%</b>'; });
           g.appendChild(c);
         });
-        pts.forEach(function (p, i) { g.appendChild(s('text', { x: X(i), y: Y(p.acc) - 10, 'text-anchor': 'middle', class: 'tick' }, i ? '' : Math.round(p.acc))); });
         ends.push({ ds: ds, y: Y(pts[2].acc), g: g }); svg.appendChild(g);
       });
       ends.sort(function (a, b) { return a.y - b.y; });
       ends.forEach(function (e, i) { if (i && e.y - ends[i - 1].y < 15) e.y = ends[i - 1].y + 15; });
       ends.forEach(function (e) {
-        var t = s('text', { x: X(2) + 12, y: e.y + 4, class: 'lab b', fill: DSCOL[e.ds] }, e.ds + ' ' + Math.round(VB.evid.acc[e.ds][2].acc)); t.style.fill = DSCOL[e.ds];
+        var t = s('text', { x: X(2) + 12, y: e.y + 4, class: 'lab b', fill: DSCOL[e.ds] }, e.ds); t.style.fill = DSCOL[e.ds];
         e.g.appendChild(t);
         e.g.addEventListener('pointerenter', function () { svg.classList.add('dim'); e.g.classList.add('hot'); });
         e.g.addEventListener('pointerleave', function () { svg.classList.remove('dim'); e.g.classList.remove('hot'); });
@@ -173,11 +148,30 @@
     });
   })();
 
+  /* ---------- 2c. replay waterfall ---------- */
+  (function () {
+    var host = $('chart-replay'); if (!host) return;
+    var B = [['SFT agent', 30, 36.9, '#ee7733', 'Answerer and observations from the SFT agent: <b>36.9%</b> SAGE accuracy.', '36.9'],
+             ['+ RL evidence', 36.9, 44.4, '#0077bb', 'Same SFT answerer, observations collected by the RL agent: <b>+7.5</b> points.', '+7.5'],
+             ['+ RL answerer', 44.4, 46.7, '#aa3377', 'Then the RL answerer as well: <b>+2.2</b> points.', '+2.2']];
+    responsive(host, function (W) {
+      host.innerHTML = ''; var H = 300, svg = s('svg', { width: W, height: H, class: 'ch' }); host.appendChild(svg);
+      var x0 = 46, x1 = W - 10, y0 = 16, y1 = H - 44, bw = Math.min(70, (x1 - x0) / 4.2), X = function (i) { return x0 + (i + .5) * (x1 - x0) / 3; }, Y = function (v) { return y1 - (v - 30) / 20 * (y1 - y0); };
+      axis(svg, x0, x1, y0, y1, B.map(function (b, i) { return [X(i), b[0]]; }), [30, 35, 40, 45, 50].map(function (v) { return [Y(v), v]; }), null, 'SAGE accuracy (%)');
+      B.forEach(function (b, i) {
+        if (i) svg.appendChild(s('line', { x1: X(i - 1) + bw / 2, x2: X(i) - bw / 2, y1: Y(b[1]), y2: Y(b[1]), class: 'grid' }));
+        var r = s('rect', { x: X(i) - bw / 2, y: Y(b[2]), width: bw, height: Y(b[1]) - Y(b[2]), rx: 5, fill: b[3], class: 'wbar' });
+        bindTip(r, function () { return b[4]; }); svg.appendChild(r);
+        var t = s('text', { x: X(i), y: Y(b[2]) - 7, 'text-anchor': 'middle', class: 'lab b' }, b[5]); t.style.fill = b[3]; svg.appendChild(t);
+      });
+    });
+  })();
+
   /* ---------- 3a. tool calls by type ---------- */
   (function () {
     var host = $('chart-tools'); if (!host) return;
     var ds = 'WebQA', ctl = h('div', { class: 'ctl' }); host.appendChild(ctl);
-    autocycle(host, seg(ctl, ['WebQA', 'SAGE'], ds, function (o) { ds = o; draw(); }, 'Benchmark'), 0);
+    autocycle(host, seg(ctl, ['WebQA', 'SAGE'], ds, function (o) { ds = o; draw(); }, 'Benchmark'), 4000);
     var list = h('div', { class: 'rank stack' }); host.appendChild(list);
     var key = h('div', { class: 'chips' }); ['R', 'I', 'C'].forEach(function (k) { key.appendChild(h('span', { class: 'chip', style: '--c:' + ACT[k][1] }, ACT[k][0])); }); host.appendChild(key);
     function draw() {
@@ -230,13 +224,13 @@
   /* ---------- 4. accuracy against cost ---------- */
   (function () {
     var host = $('chart-cost'); if (!host) return;
-    var ds = 'MC-Search', mode = 'Tool calls', hot = null, ctl = h('div', { class: 'ctl' }); host.appendChild(ctl);
+    var ds = 'SAGE', mode = 'Tool calls', hot = null, ctl = h('div', { class: 'ctl' }); host.appendChild(ctl);
     autocycle(host, seg(ctl, ['MC-Search', 'WebQA', 'SAGE'], ds, function (o) { ds = o; redraw(); }, 'Benchmark'), 4400);
     var box = h('div', {}); host.appendChild(box);
     var key = h('div', { class: 'chips' }); host.appendChild(key);
     var redraw = responsive(box, function (W) {
       box.innerHTML = ''; key.innerHTML = '';
-      var tok = mode !== 'Tool calls', P = VB.budget[ds], H = Math.min(380, Math.max(270, W * .34)), svg = s('svg', { width: W, height: H, class: 'ch' }); box.appendChild(svg);
+      var tok = mode !== 'Tool calls', P = VB.budget[ds], H = Math.min(380, Math.max(280, W * .5)), svg = s('svg', { width: W, height: H, class: 'ch' }); box.appendChild(svg);
       var x0 = 48, x1 = W - 20, y0 = 16, y1 = H - 44, ys = P.map(function (p) { return p.y; }), lo = Math.floor((Math.min.apply(null, ys) - 3) / 5) * 5, hi = Math.ceil((Math.max.apply(null, ys) + 3) / 5) * 5;
       var X = tok ? function (v) { return x0 + Math.log(v) / Math.log(60) * (x1 - x0); } : function (v) { return x0 + v / 10.5 * (x1 - x0); };
       var Y = function (v) { return y1 - (v - lo) / (hi - lo) * (y1 - y0); }, yt = [];
@@ -246,7 +240,7 @@
       var marks = {};
       P.slice().sort(function (a, b) { return ours(a.name) - ours(b.name); }).forEach(function (p) {
         var o = ours(p.name), g = s('g', { class: 'pt', transform: 'translate(' + X(p.x) + ',' + Y(p.y) + ')' });
-        g.appendChild(o ? s('path', { d: star(13), fill: COL[p.name], stroke: '#222', 'stroke-width': 1 }) : s('circle', { r: 7, fill: COL[p.name], stroke: '#222', 'stroke-width': 1.5 }));
+        g.appendChild(o ? s('path', { d: star(13), fill: COL[p.name], stroke: '#fff', 'stroke-width': 1.5 }) : s('circle', { r: 7.5, fill: COL[p.name], stroke: '#fff', 'stroke-width': 1.5 }));
         if (o) { var t = s('text', { x: 16, y: 5, class: 'lab b' }, 'ViBES ' + f1(p.y)); t.style.fill = COL[p.name]; if (X(p.x) > x1 - 90) { t.setAttribute('x', -16); t.setAttribute('text-anchor', 'end'); } g.appendChild(t); }
         bindTip(g, function () { return '<b>' + p.name + '</b>, ' + ds + '<br>Accuracy <b>' + f1(p.y) + '%</b><br>' + (tok ? p.x + 'k prompt tokens per question' : p.x.toFixed(1) + ' tool calls per question'); });
         g.addEventListener('pointerenter', function () { pick(p.name); }); g.addEventListener('pointerleave', function () { pick(null); });
@@ -260,10 +254,33 @@
     function star(r) { var d = ''; for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; d += (i ? 'L' : 'M') + (q * Math.cos(a)).toFixed(2) + ',' + (q * Math.sin(a)).toFixed(2); } return d + 'Z'; }
   })();
 
+  /* ---------- sortable table with column highlight ---------- */
+  (function () {
+    var t = $('res-table'); if (!t) return;
+    var body = t.tBodies[0], orig = Array.prototype.slice.call(body.rows), heads = t.tHead.rows[1].cells, cur = -1;
+    Array.prototype.forEach.call(heads, function (th, ci) {
+      if (!ci) { th.title = 'Click to restore the paper order'; th.addEventListener('click', function () { cur = -1; mark(); orig.forEach(function (r) { r.style.display = ''; body.appendChild(r); }); }); return; }
+      th.title = 'Click to sort by this column';
+      th.addEventListener('click', function () {
+        cur = ci; mark();
+        var data = orig.filter(function (r) { return !r.classList.contains('grp'); });
+        orig.forEach(function (r) { if (r.classList.contains('grp')) r.style.display = 'none'; });
+        data.sort(function (a, b) { return (parseFloat(b.cells[ci].textContent) || -1) - (parseFloat(a.cells[ci].textContent) || -1); }).forEach(function (r) { body.appendChild(r); });
+      });
+    });
+    function mark() { Array.prototype.forEach.call(heads, function (th, i) { th.classList.toggle('sorted', i === cur); }); }
+    t.addEventListener('pointerover', function (ev) {
+      var td = ev.target.closest('td,th'); if (!td || td.parentNode.classList.contains('grp') || td.colSpan > 1) return;
+      var ci = td.cellIndex; t.querySelectorAll('.colhot').forEach(function (c) { c.classList.remove('colhot'); });
+      if (ci) Array.prototype.forEach.call(body.rows, function (r) { if (r.cells[ci]) r.cells[ci].classList.add('colhot'); });
+    });
+    t.addEventListener('pointerleave', function () { t.querySelectorAll('.colhot').forEach(function (c) { c.classList.remove('colhot'); }); });
+  })();
+
   /* ---------- Figure 1, interactive: one question, three runs ---------- */
   (function () {
     var host = $('fig1'); if (!host) return;
-    var IM = 'static/images/fig1/', T = { r: ['Retrieve', '#2E9E80', 'search'], i: ['Inspect', '#C9B44A', 'eye'], c: ['Crop', '#AA4499', 'crop-alt'], x: ['Rejected', '#B03A2E', 'ban'] };
+    var IM = 'static/images/fig1/', T = { r: ['Retrieve', '#12b3a0', 'search'], i: ['Inspect', '#f4a81d', 'eye'], c: ['Crop', '#e83e8c', 'crop-alt'], x: ['Rejected', '#cc3311', 'ban'] };
     var shared = [
       { a: 1, t: 'r', txt: '<b>Retrieve</b> with the question and the input image. A Septoria brown spot entry comes back.', im: ['r1a', 'r1b'] },
       { a: 2, t: 'r', txt: '<b>Retrieve</b> by the input image.', im: ['r2a', 'r2b', 'r2c'] },
@@ -273,24 +290,24 @@
       { a: 5, t: 'i', txt: '<b>Inspect</b> the Downy Mildew entry.' },
       { a: 5, t: 'n', txt: '… I will now crop the input image to examine the leaf spots in detail …' }];
     var RUNS = [
-      { id: 'A', name: 'Zero-shot agent', col: '#EEDD88', calls: 'ricicicrx', ans: 'Septoria brown spot', ok: false, used: 9, steps: [
+      { id: 'A', name: 'Zero-shot agent', col: '#f4a81d', calls: 'ricicicrx', ans: 'Septoria brown spot', ok: false, used: 9, steps: [
         { a: 1, t: 'r', txt: '<b>Retrieve</b> with the question and the input image. A Septoria brown spot entry and photos come back.', im: ['r1a', 'r1b'] },
         { a: 1, t: 'n', txt: '… ‘Septoria brown spot’ with symptoms matching the input image …' },
         { a: 2, b: 7, t: 'i', txt: '<b>Inspect</b> 3 Septoria photos and <b>Crop</b> the input 3 times, in turn. No retrieval by image.', im: ['zi1', 'zi2', 'zi3', 'zs_boxes', 'zs_crop1', 'zs_crop2', 'zs_crop3'] },
         { a: 7, t: 'n', txt: '… spots on the leaf, consistent with Septoria brown spot.' },
         { a: 8, t: 'r', txt: '<b>Retrieve</b> “Soybean disease with angular brown spots on leaves”. A Septoria entry and Brown Spot photos come back.' },
         { a: 9, t: 'x', txt: '<b>Inspect</b> a Brown Spot photo.', tag: 'rejected: budget exhausted', bad: true }] },
-      { id: 'B', name: 'ViBES', col: '#77AADD', calls: 'rriricccic', ans: 'Downy Mildew', ok: true, used: 10, steps: shared.concat([
+      { id: 'B', name: 'ViBES (the agent’s own box)', col: '#33a1e8', calls: 'rriricccic', ans: 'Downy Mildew', ok: true, used: 10, steps: shared.concat([
         { a: 6, b: 8, t: 'c', txt: '<b>Crop</b> 3 times with its own boxes. These are the crops the agent sees.', im: ['own_boxes', 'own_crop1', 'own_crop2', 'own_crop3'] },
         { a: 8, t: 'n', txt: 'The cropped image is too blurry to provide useful details.' },
         { a: 9, b: 10, t: 'i', txt: '<b>Inspect</b> and <b>Crop</b> again.' }]) },
-      { id: 'C', name: 'ViBES-Lens', col: '#3F78B4', calls: 'rririccc', ans: 'Downy Mildew', ok: true, used: 8, conf: '0.93', steps: shared.concat([
+      { id: 'C', name: 'ViBES-Lens', col: '#0b3d91', calls: 'rrirJccc'.replace('J', 'i'), ans: 'Downy Mildew', ok: true, used: 8, conf: '0.93', steps: shared.concat([
         { a: 6, b: 8, t: 'c', txt: '<b>Crop</b> 3 times with regions from attention. A probe of the masked view gives the step confidence.', im: ['lrn_attn', 'lrn_crop', 'lrn_mask_full'] },
         { a: 8, t: 'n', txt: 'The cropped image shows yellowish spots on the leaf …' }]) }];
     var n = 10, timer = null, hold = 0;
     host.innerHTML = '<div class="f1-q"><img class="zoomable nohint" src="' + IM + 'input.jpg" alt="Input image: a soybean leaf"><div class="f1-qt"><span class="tag">Question</span>Which disease does the soybean plant in the input image have?</div>' +
       '<div class="f1-ctl"><button type="button" class="ep-play" id="f1-play" aria-label="Play"><i class="fas fa-play"></i></button><input type="range" min="0" max="10" value="10" id="f1-range" aria-label="Tool calls shown"><span class="f1-n">after <b id="f1-n">10</b> tool calls</span></div></div><div class="f1-cols"></div>' +
-      '<p class="f1-hint">Runs B and C share every turn up to the first crop. Press play or drag the slider to step through the calls, and select any picture to enlarge it.</p>';
+      '<p class="f1-hint">The three runs replay call by call while the figure is on screen. Hover to pause, or drag the slider to take over. Runs B and C share every turn up to the first crop. Click any picture to enlarge it.</p>';
     var cols = host.querySelector('.f1-cols');
     RUNS.forEach(function (R) {
       var c = h('div', { class: 'f1-col', style: '--c:' + R.col }, '<div class="f1-hd"><b>' + R.id + '</b>' + R.name + '</div><div class="f1-meter"></div><div class="f1-steps"></div><div class="f1-ans"></div>');
@@ -335,16 +352,16 @@
         groups.forEach(function (g, gi) {
           var cx = x0 + (gi + .5) * gw, st = cx - bw * series.length / 2;
           g[1].forEach(function (v, si) {
-            var r = s('rect', { x: st + si * bw + 1.5, y: Y(v), width: bw - 3, height: y1 - Y(v), fill: cols2[si], class: 'wbar' });
+            var r = s('rect', { x: st + si * bw + 1.5, y: Y(v), width: bw - 3, height: y1 - Y(v), rx: 4, fill: cols2[si], class: 'wbar' });
             bindTip(r, function () { return '<b>' + series[si] + '</b>, ' + g[0] + '<br>' + unit + ' <b>' + fmt(v) + '</b>'; }); svg.appendChild(r);
             svg.appendChild(s('text', { x: st + (si + .5) * bw, y: Y(v) - 5, 'text-anchor': 'middle', class: 'tick' + (si === series.length - 1 ? ' strong' : '') }, fmt(v)));
           });
-          if (delta) { var t = s('text', { x: cx, y: Y(Math.max.apply(null, g[1])) - 19, 'text-anchor': 'middle', class: 'lab b' }, g[2]); t.style.fill = cols2[1]; svg.appendChild(t); }
+          if (delta) { var t = s('text', { x: cx, y: Y(Math.max.apply(null, g[1])) - 19, 'text-anchor': 'middle', class: 'lab b' }, '+' + (g[1][1] - g[1][0]).toFixed(3).replace(/0$/, '')); t.style.fill = cols2[1]; svg.appendChild(t); }
         });
       });
     }
-    bars('f1-acc', [['MC-Search', [37.1, 37.9, 42.7]], ['WebQA', [59.0, 61.2, 66.4]], ['SAGE', [36.7, 33.1, 42.5]]], ['Zero-shot agent', 'Agent + SFT', 'ViBES'], ['#EEDD88', '#EE8866', '#77AADD'], 0, 75, [0, 20, 40, 60], String, function (v) { return v.toFixed(1); }, 'Test accuracy');
-    bars('f1-auroc', [['MC-Search', [.60, .63], '+0.029'], ['WebQA', [.56, .60], '+0.036'], ['SAGE', [.64, .70], '+0.069']], ['ViBES', 'ViBES-Lens'], ['#77AADD', '#3F78B4'], .5, .76, [.5, .6, .7], function (v) { return v.toFixed(1); }, function (v) { return v.toFixed(2); }, 'AUROC', true);
+    bars('f1-acc', [['MC-Search', [37.1, 37.9, 42.7]], ['WebQA', [59.0, 61.2, 66.4]], ['SAGE', [36.7, 33.1, 42.5]]], ['Zero-shot agent', 'Agent + SFT', 'ViBES'], ['#f4a81d', '#ee7733', '#0077bb'], 0, 75, [0, 20, 40, 60], String, function (v) { return v.toFixed(1); }, 'Test accuracy');
+    bars('f1-auroc', [['MC-Search', [.60, .63]], ['WebQA', [.56, .60]], ['SAGE', [.64, .70]]], ['ViBES', 'ViBES-Lens'], ['#33a1e8', '#0b3d91'], .5, .76, [.5, .6, .7], function (v) { return v.toFixed(1); }, function (v) { return v.toFixed(2); }, 'AUROC');
   })();
 
   /* ---------- Figure 2, interactive: overview ---------- */
@@ -357,10 +374,10 @@
       mem: ['History', 'Every query, record card, expanded view and crop so far. Each observation also reports the budget that remains.'],
       ret: ['Retrieve', 'The agent writes a query by text, by image or by both. The index returns record cards: identifier, snippet, caption and thumbnail. At most 3 retrievals per question.'],
       insp: ['Inspect', 'The agent names one identifier and gets that record in full, text and image. At most 3 inspections.'],
-      crop: ['Crop', 'The agent asks for a closer look at an image. The region is the agent’s own box, or it comes from ViBES-Lens. At most 4 crops.'],
+      crop: ['Crop', 'The agent asks for a closer look at an image. The region is its own box, or it comes from ViBES-Lens. At most 4 crops.'],
       fin: ['Answer', 'The answer ends the episode and cites the records it used. All tools together are limited to 10 calls.'],
       corp: ['Indexed collection', 'A fixed set of image and text records, each with an identifier. It is the only source of evidence for every system. No system uses web search.'],
-      sel: ['ViBES-Lens', 'The agent is frozen. ViBES-Lens scores each image patch against the agent’s last-token state, and returns one box, a mask or N boxes (shown) from the attention map. It is trained without bounding-box annotations.'],
+      sel: ['ViBES-Lens', 'The agent is frozen. ViBES-Lens scores each image patch against the agent’s last-token state, and takes regions at the peaks of the attention map: one box, a mask, or N boxes (shown). It is trained without bounding-box annotations.'],
       out: ['Output', 'For this question the agent answers that a bell is seen in the arched opening, and cites the image record it used.']
     };
     var LINK = { ret: ['corp'], insp: ['corp'], crop: ['sel'], fin: ['out'], pol: ['mem'], mem: ['pol'] }, ORDER = ['q', 'pol', 'ret', 'corp', 'mem', 'insp', 'crop', 'sel', 'fin', 'out'];
@@ -369,7 +386,7 @@
       '<div class="f2-agent"><span class="f2-cap">Agent</span><div class="f2-b blue" data-k="pol"><span class="f2-h"><i class="fas fa-robot"></i> Policy</span>Qwen3-VL (8B or 4B), one action per turn</div><span class="f2-reads"><i class="fas fa-arrow-left"></i> reads</span><div class="f2-b white" data-k="mem"><span class="f2-h"><i class="fas fa-history"></i> History</span>queries, cards, views, crops</div></div>' +
       '<i class="f2-ar fas fa-arrow-right"></i><div class="f2-b ans" data-k="out"><span class="f2-h"><i class="fas fa-comment-dots"></i> Answer</span>“A bell is seen in the arched opening…”<br><small><i class="fas fa-link"></i> cites img:30205225</small></div></div>' +
       '<div class="f2-loop"><span><i class="fas fa-arrow-down"></i> action</span><b>at most 10 tool calls</b><span>observation <i class="fas fa-arrow-up"></i></span></div>' +
-      '<div class="f2-tools"><button type="button" class="f2-t" data-k="ret" style="--c:#2E9E80"><i class="fas fa-search"></i> Retrieve <small>≤ 3</small></button><button type="button" class="f2-t" data-k="insp" style="--c:#C9B44A"><i class="fas fa-eye"></i> Inspect <small>≤ 3</small></button><button type="button" class="f2-t" data-k="crop" style="--c:#AA4499"><i class="fas fa-crop-alt"></i> Crop <small>≤ 4</small></button><button type="button" class="f2-t" data-k="fin" style="--c:#3F78B4"><i class="fas fa-flag-checkered"></i> Answer</button></div>' +
+      '<div class="f2-tools"><button type="button" class="f2-t" data-k="ret" style="--c:#12b3a0"><i class="fas fa-search"></i> Retrieve <small>≤ 3</small></button><button type="button" class="f2-t" data-k="insp" style="--c:#f4a81d"><i class="fas fa-eye"></i> Inspect <small>≤ 3</small></button><button type="button" class="f2-t" data-k="crop" style="--c:#e83e8c"><i class="fas fa-crop-alt"></i> Crop <small>≤ 4</small></button><button type="button" class="f2-t" data-k="fin" style="--c:#0077bb"><i class="fas fa-flag-checkered"></i> Answer</button></div>' +
       '<div class="f2-row bottom"><div class="f2-b teal wide" data-k="corp"><span class="f2-h"><i class="fas fa-database"></i> Indexed collection</span><div class="f2-in"><div><small>record cards</small><div class="f2-card"><img src="' + IM + 'full.jpg" alt=""><span>image: “Catedral de Cajamarca”</span></div><div class="f2-card"><i class="fas fa-file-alt"></i><span>“St. Catherine Cathedral, Cajamarca: the main temple …”</span></div></div><div><small>expanded view</small><img class="zoomable nohint f2-big" src="' + IM + 'full.jpg" alt="One record shown in full"></div></div></div>' +
       '<div class="f2-b pink wide" data-k="sel"><span class="f2-h"><i class="fas fa-crosshairs"></i> ViBES-Lens <small><i class="fas fa-lock"></i> agent frozen</small></span><div class="f2-in sel"><figure><img class="zoomable nohint" src="' + IM + 'grid.jpg" alt="Image patch tokens"><figcaption>patch tokens</figcaption></figure><i class="fas fa-arrow-right"></i><figure><img class="zoomable nohint" src="' + IM + 'attn.jpg" alt="Attention map over the patches"><figcaption>attention map</figcaption></figure><i class="fas fa-arrow-right"></i><figure class="w2"><img class="zoomable nohint" src="' + IM + 'nbox_only_composite.jpg" alt="Regions at the peaks of the attention map"><figcaption>regions at the peaks (N boxes)</figcaption></figure></div></div></div>' +
       '<div class="f2-info" aria-live="polite"><button type="button" class="ep-play" id="f2-play" aria-label="Walk through"><i class="fas fa-play"></i></button><div><b id="f2-it"></b><span id="f2-ix"></span></div></div>';
@@ -391,7 +408,7 @@
       this.innerHTML = '<i class="fas fa-pause"></i>'; pick(ORDER[wi]);
       timer = setInterval(function () { wi = (wi + 1) % ORDER.length; pick(ORDER[wi]); }, 2800);
     });
-    pick('pol'); host.classList.remove('focus'); parts.forEach(function (p) { p.classList.remove('on', 'rel'); });
+    pick('pol'); host.classList.remove('focus');
     $('f2-it').textContent = 'How to read this'; $('f2-ix').textContent = 'Hover or click any block or tool to see what it does, or press play for a walk through one episode.';
     autoplay(host, function () { if (!timer) $('f2-play').click(); }, stop);
   })();
@@ -420,10 +437,64 @@
     img.addEventListener('dragstart', function (ev) { ev.preventDefault(); });
   })();
 
-  /* ---------- section list: mark the current section ---------- */
+  /* ---------- hero episode ---------- */
   (function () {
-    var as = document.querySelectorAll('.toc a'); if (!as.length || !('IntersectionObserver' in window)) return;
-    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) as.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); }); }); }, { rootMargin: '-15% 0px -75% 0px' });
-    document.querySelectorAll('article > section').forEach(function (x) { io.observe(x); });
+    var slots = document.querySelectorAll('#slots .slot'); if (!slots.length) return;
+    var reduce = window.__still || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var IC = { r: ['search', 'Retrieve'], i: ['eye', 'Inspect'], c: ['crop-alt', 'Crop'], x: ['ban', 'Rejected'] };
+    var RUNS = {
+      'ViBES-Lens': { ok: true, ans: 'Downy Mildew', steps: [
+        ['r', 'Retrieve with the question and the input photo. A Septoria brown spot entry comes back.'],
+        ['r', 'Retrieve again, this time by the input image.'],
+        ['i', 'Inspect a Downy Mildew photo: it shows the same yellowish spots.'],
+        ['r', 'Retrieve “Soybean - Downy Mildew”. The gold entry is found, and the retrieval limit of 3 is used.'],
+        ['i', 'Inspect the Downy Mildew entry.'],
+        ['c', 'Crop the input photo to look at the leaf spots. ViBES-Lens picks the region.'],
+        ['c', 'Crop again on a second region.'],
+        ['c', 'Crop a third region: the crop shows yellowish spots on the leaf.']] },
+      'Zero-shot agent': { ok: false, ans: 'Septoria brown spot', steps: [
+        ['r', 'Retrieve with the question and the input photo. A Septoria brown spot entry comes back.'],
+        ['i', 'Inspect a Septoria photo.'], ['c', 'Crop the input photo.'],
+        ['i', 'Inspect another Septoria photo.'], ['c', 'Crop the input photo again.'],
+        ['i', 'Inspect a third Septoria photo.'], ['c', 'Crop a third time. No new retrieval so far.'],
+        ['r', 'Retrieve “Soybean disease with angular brown spots on leaves”: Septoria and Brown Spot again.'],
+        ['x', 'Inspect a Brown Spot photo: rejected, the inspection limit is used up.']] }
+    };
+    var run = 'ViBES-Lens', n = 0, timer = null, left = $('left'), note = $('epnote'), play = $('ep-play');
+    seg($('ep-runs'), Object.keys(RUNS), run, function (o) { run = o; n = 0; paint(); start(); }, 'Which run');
+    function paint() {
+      var R = RUNS[run], S = R.steps;
+      slots.forEach(function (sl, k) {
+        if (k < Math.min(n, S.length)) { var st = S[k][0]; sl.className = 'slot on ' + st; sl.innerHTML = '<span><i class="fas fa-' + IC[st][0] + '"></i><em>' + IC[st][1] + '</em></span>'; }
+        else { sl.className = 'slot'; sl.innerHTML = '<span class="num">' + (k + 1) + '</span>'; }
+        sl.classList.toggle('cur', k === n - 1);
+      });
+      left.textContent = 10 - Math.min(n, S.length);
+      var done = n > S.length;
+      note.className = 'ep-note' + (done ? (R.ok ? ' good' : ' bad') : '');
+      note.innerHTML = !n ? 'The agent sees the question, the photo and a budget of 10 tool calls. Click any slot to step through.' :
+        done ? '<b>Answer: ' + R.ans + '.</b> ' + (R.ok ? 'Correct, with ' + (10 - S.length) + ' calls unused.' : 'Wrong: the agent never searched for another disease.') :
+        '<b>Call ' + n + ' of 10.</b> ' + S[n - 1][1];
+    }
+    function stop() { clearInterval(timer); timer = null; play.innerHTML = '<i class="fas fa-play"></i>'; play.setAttribute('aria-label', 'Play'); }
+    function start() { if (reduce) return; clearInterval(timer); play.innerHTML = '<i class="fas fa-pause"></i>'; play.setAttribute('aria-label', 'Pause');
+      timer = setInterval(function () { n = n > RUNS[run].steps.length ? 0 : n + 1; paint(); }, 1700); }
+    play.addEventListener('click', function () { if (timer) stop(); else start(); });
+    slots.forEach(function (sl, k) { sl.addEventListener('click', function () { stop(); n = Math.min(k + 1, RUNS[run].steps.length + 1); if (k >= RUNS[run].steps.length) n = RUNS[run].steps.length + 1; paint(); }); });
+    if (reduce) { n = RUNS[run].steps.length + 1; paint(); stop(); } else { paint(); start(); }
+  })();
+
+  /* ---------- count-up stats and reveal ---------- */
+  (function () {
+    var still = window.__still || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var rev = document.querySelectorAll('.reveal');
+    if (still || !('IntersectionObserver' in window)) { rev.forEach(function (e) { e.classList.add('in'); }); return; }
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: .06 });
+    rev.forEach(function (e) { io.observe(e); });
+    document.querySelectorAll('.stat .num[data-to]').forEach(function (el) {
+      var to = parseFloat(el.dataset.to), pre = el.dataset.pre || '', t0 = null;
+      function step(t) { if (!t0) t0 = t; var p = Math.min(1, (t - t0) / 1100), v = to * (1 - Math.pow(1 - p, 3)); el.textContent = pre + v.toFixed(1); if (p < 1) requestAnimationFrame(step); }
+      requestAnimationFrame(step);
+    });
   })();
 })();

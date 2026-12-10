@@ -47,6 +47,7 @@ belong to the people shown or to their institutions.
 
 ## Third-party software
 
-- Font Awesome Free (`static/js/fontawesome.all.min.js`): icons under
+- Bulma (`static/css/bulma.min.css`): MIT License, https://bulma.io
+- Font Awesome Free (`static/css/fontawesome.all.min.css`, `static/js/fontawesome.all.min.js`): icons under
   CC BY 4.0, code under the MIT License, https://fontawesome.com/license/free
-- Academic Project Page Template and Nerfies page (layout): CC BY-SA 4.0
+- Academic Project Page Template and Nerfies page (`static/css/index.css`, layout): CC BY-SA 4.0
